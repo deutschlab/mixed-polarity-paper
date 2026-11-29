@@ -267,9 +267,12 @@ classes = list(rf_clf.classes_)
 cmap = ListedColormap([class_colors.get(c, '#cccccc') for c in classes])
 class_to_idx = {c: i for i, c in enumerate(classes)}
 
-# --- Fixed axis ranges ---
-x_min, x_max = -2,5
-y_min, y_max = -2,5
+# --- Constant axis ranges: PC1 from -2 to 4 on both axes, as the side plot (Fig 4D-2, syntype_x_pc1.py) ---
+x_min, x_max = -2, 4
+y_min, y_max = -2, 4
+# Share of the synapses whose two cells both fall inside the map (a cell without a PC1 counts as outside)
+_inside = (syn_df_m['PC1_x'].between(x_min, x_max) & syn_df_m['PC1_y'].between(y_min, y_max)).mean()
+print(f"synapses with both cells' PC1 inside {x_min} to {x_max} (drawn on the map): {_inside:.1%} of {len(syn_df_m):,}")
 
 # --- Grid over fixed range ---
 xx, yy = np.meshgrid(
