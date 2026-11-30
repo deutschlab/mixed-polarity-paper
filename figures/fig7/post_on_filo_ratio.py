@@ -19,6 +19,10 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 import matplotlib as mpl
 
+# the paper's super-class colours (as in Fig 1); the line over all cells in black
+SCLASS_COLORS = {'central': '#F9574E', 'optic': '#F4D826', 'visual_centrifugal': '#44733B',
+                 'visual_projection': '#D5A848', 'Overall': 'black'}
+
 mpl.rcParams['svg.fonttype'] = 'none'
 mpl.rcParams['font.family'] = 'Arial'
 from methods.figure_text import use_arial_8
@@ -133,6 +137,7 @@ sns.lineplot(
     x='post_comp',
     y='mean_filopodia_on_post',
     hue='super_class',
+    palette=SCLASS_COLORS,
     marker='o'
 )
 
@@ -183,6 +188,7 @@ sns.lineplot(
     x='post_comp',
     y='mean_filopodia_on_post',
     hue='super_class',
+    palette=SCLASS_COLORS,
     marker='o'
 )
 
