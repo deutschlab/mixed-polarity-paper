@@ -328,10 +328,16 @@ import seaborn as sns
 nodesG['SI_bin'] = pd.cut(nodesG['SI'], bins=100)
 
 # Compute mean and std of 'ratio' per 'SI' bin
-binned_stats = nodesG.groupby('SI_bin').agg(
+binned_stats = nodesG.groupby('SI_bin', observed=False).agg(
     ratio_mean=('ratio', 'mean'),
-    ratio_std=('ratio', 'std')
+    ratio_std=('ratio', 'std'),
+    n_cells=('ratio', 'count')
 ).reset_index()
+
+# Draw only the SI bins with at least 10 cells that have a ratio
+binned_stats = binned_stats[binned_stats['n_cells'] >= 10]
+print(f"reci_vs_SI: n = {int(binned_stats['n_cells'].sum()):,} cells in {len(binned_stats)} SI bins with at least 10 cells; "
+      f"last bin drawn: {binned_stats['SI_bin'].iloc[-1]}")
 
 # Get bin centers for x-axis
 binned_stats['SI_bin_center'] = binned_stats['SI_bin'].apply(lambda x: x.mid)
