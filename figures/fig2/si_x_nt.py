@@ -89,6 +89,7 @@ palette_for_plot = {k: custom_palette[k] for k in order if k in custom_palette}
 
 # Count per group
 group_sizes = nodesG['nt_type'].value_counts()
+print("intrinsic cells with a cell type, per neurotransmitter (neurons.csv prediction):", ", ".join(f"{k} {v:,}" for k, v in group_sizes.items()))
 
 plt.figure(figsize=(2.7, 2))
 ax = sns.violinplot(
@@ -163,6 +164,7 @@ plt.show()
 # --- Filter only main neurotransmitters ---
 main_nt = ["ACH", "GABA", "GLUT"]
 df_nt = nodesG[nodesG["nt_type"].isin(main_nt)][["nt_type", "SI"]].dropna()
+print(f"intrinsic cells in the tests (ACH, GABA, GLUT): {len(df_nt):,}")
 
 # --- Normality test (Shapiro per group) ---
 norm_p = df_nt.groupby("nt_type")["SI"].apply(lambda x: shapiro(x.sample(min(5000, len(x)), random_state=0)).pvalue)

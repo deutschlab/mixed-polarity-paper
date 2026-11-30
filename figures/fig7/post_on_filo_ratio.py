@@ -57,6 +57,7 @@ allsynapses['comp2'] = allsynapses['comp'].astype(str).str[1]
 df2 = allsynapses[allsynapses['comp2'].isin(['A', 'D'])].copy()
 #%%
 df2=df2.query('SI_post>=0.1')
+print(f"synapses onto intrinsic cells with an SI of at least 0.1 (postsynaptic compartment A or D, in the filopodium table (flag 0 or 1)): {len(df2):,};", ", ".join(f"{k} {v:,}" for k, v in df2['comp2'].value_counts().items()))
 #%%
 
 

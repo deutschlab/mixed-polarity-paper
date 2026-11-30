@@ -70,6 +70,7 @@ def plot_nt_pie(ax, df, comp_value, title, rotate_small=False):
     
     counts = sub['nt_type'].value_counts().reindex(main_nt, fill_value=0)
     n = counts.sum()
+    print(f"{title}: n = {n:,} synapses (presynaptic cell ACH, GABA or GLUT)")
 
     colors = [custom_pallete[k] for k in main_nt]
 

@@ -57,6 +57,7 @@ df_f = df_tmp.dropna()
 
 #%%
 df_f = df_f.replace([float('inf'), -float('inf')], pd.NA).dropna()
+print(f"intrinsic cells with a cell type, the eight features and an SI (NEURON_TABLE_FTR): {len(df_f):,};", ", ".join(f"{k} {v:,}" for k, v in df_f['super_class'].value_counts().items()))
 
 df_f_f = copy.deepcopy(df_f)
 # %%

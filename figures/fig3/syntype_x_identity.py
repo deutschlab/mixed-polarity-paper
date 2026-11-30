@@ -85,6 +85,7 @@ syn_df_m=syn_df_m[(syn_df_m['SI_pre']>=0.1)&(syn_df_m['SI_post']>=0.1)]
 syn_df_m=syn_df_m.dropna(subset=['primary_type_x','primary_type_y'])
 #%%
 syn_df_m_s=syn_df_m[syn_df_m['primary_type_x']==syn_df_m['primary_type_y']]
+print(f"synapses (AA, AD, DA, DD; both cells intrinsic, with a cell type and an SI of at least 0.1): {len(syn_df_m):,}; between cells of the same type: {len(syn_df_m_s):,}")
 
 #%%
 AA=syn_df_m[syn_df_m['comp']=='AA']

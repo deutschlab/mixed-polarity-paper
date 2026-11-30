@@ -91,6 +91,8 @@ type_stats['excluded'] = (
     |
     (type_stats['uniglomerular_fraction'] == 1.0)
 )
+print(f"cells (all super-classes): {plot_df['neuron'].nunique():,}; of them with a cell type (drawn): {plot_df.dropna(subset=['primary_type'])['neuron'].nunique():,}; "
+      f"cell types: {len(type_stats):,}, of them coloured as excluded: {int(type_stats['excluded'].sum()):,}")
 
 
 

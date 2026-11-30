@@ -116,6 +116,7 @@ plt.yticks(size=8)
 
 # Add annotation for n
 n_samples = len(final_neuron_stats_df)
+print(f"reciprocal_partners_hist: n = {n_samples:,} intrinsic cells; with at least one intrinsic partner (drawn): {final_neuron_stats_df['ratio'].notna().sum():,}")
 n_k =n_samples #round(n_samples / 1000, 1)
 plt.text(0.95, 0.95, f"n = {n_k}", transform=ax.transAxes,
          ha='right', va='top', fontsize=8, bbox=dict(facecolor='white', edgecolor='white'))
@@ -191,6 +192,7 @@ sns.kdeplot(
 g.ax_joint.legend(loc='upper left')
 
 # Add sample count
+print(f"reciprocal_vs_nonreciprocal_kde: n = {len(final_neuron_stats_df):,} intrinsic cells with at least one reciprocal and one non-reciprocal partner")
 g.ax_joint.text(0.95, 0.95, f"n = {len(final_neuron_stats_df):,}",
                 transform=g.ax_joint.transAxes, ha='right', va='top',
                 fontsize=8, bbox=dict(facecolor='white', edgecolor='white'))

@@ -71,6 +71,8 @@ a = len(connections[(connections['same_type'] == 1) & (connections['reciprocal']
 b = len(connections[(connections['same_type'] == 1) & (connections['reciprocal'] == 0)])
 c = len(connections[(connections['same_type'] == 0) & (connections['reciprocal'] == 1)])
 d = len(connections[(connections['same_type'] == 0) & (connections['reciprocal'] == 0)])
+print(f"connections (pre to post; a reciprocal pair counts twice) between intrinsic cells, both with an SI of at least 0.1: {a + b + c + d:,}; same type, reciprocal {a:,}; same type, not reciprocal {b:,}; "
+      f"other type, reciprocal {c:,}; other type, not reciprocal {d:,}")
 
 # Create contingency table
 contingency_table = np.array([[a, b], [c, d]])

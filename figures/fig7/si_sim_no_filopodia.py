@@ -108,6 +108,7 @@ def calculate_SI(df):
 
 filopodia_sum=allsynapses['filopodia_on_post'].sum()
 total_post=len(allsynapses)
+print(f"synapses (AA, AD, DA, DD; all cells; in the filopodium table (flag 0 or 1)): {total_post:,}; on a filopodium: {filopodia_sum:,}")
 #%%   baseline1
 #%%   baseline2
 allsynapses_no_filopodia=allsynapses[allsynapses['filopodia_on_post']==0]

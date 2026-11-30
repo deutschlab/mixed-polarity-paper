@@ -46,6 +46,7 @@ connections = connections[connections['super_class_y'].isin(['central', 'optic',
 
 #%%
 connections=connections.query("SI_x>=0.1 and SI_y>=0.1")
+print(f"connections (pre to post) between intrinsic cells, both with a cell type and an SI of at least 0.1: {len(connections):,}")
 #%%
 #%%
 AD=connections[connections['AD']>=1]
