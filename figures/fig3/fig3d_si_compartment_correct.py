@@ -28,6 +28,13 @@ if DATA_SOURCE not in ("princeton", "buhmann"):
 MIXED_RULE = os.environ.get("FIG3D_MIXED_RULE", "si")
 if MIXED_RULE not in ("si", "cutoffs"):
     raise SystemExit(f'MIXED_RULE must be "si" or "cutoffs", not {MIXED_RULE!r}')
+# CUTOFF_FROM: where the two values at SI 0.1 (the black dots of Supp 3-S1 A, and the old rule's cut-offs) come from.
+# "trailing": the mean over the 400 SI values up to SI 0.1 (in practice 400 cells), as in the published panel
+# (Princeton). "line": the drawn line at SI 0.1, so the dots sit on it (Buhmann, where the two differ by about a
+# point). FIG3D_CUTOFF_FROM in the environment overrides the setting.
+CUTOFF_FROM = os.environ.get("FIG3D_CUTOFF_FROM", "line" if DATA_SOURCE == "buhmann" else "trailing")
+if CUTOFF_FROM not in ("trailing", "line"):
+    raise SystemExit(f'CUTOFF_FROM must be "trailing" or "line", not {CUTOFF_FROM!r}')
 if DATA_SOURCE == "princeton":
     nodesG=pd.read_feather(NEURON_TABLE_FTR)
     #%%
@@ -92,11 +99,12 @@ ax1.legend(loc='upper left')
 # --- Plot rolling correctness ---
 # The drawn curves are smoothed for display only: at each cell, the mean over the cells whose SI lies within
 # DISPLAY_HALF_WIDTH of it, so the smoothing has the same width in SI everywhere (a fixed number of cells would span a
-# much wider SI range where cells are few, near SI 0.5 and above). The cut-offs at SI 0.1 (axon_val, dend_val, below)
-# still come from the trailing 400-cell mean above, so the old-rule labels and every number they feed are unchanged;
-# on the Princeton synapses the drawn curves differ from them at SI 0.1 by well under a point, on the Buhmann
-# synapses by about one.
+# much wider SI range where cells are few, near SI 0.5 and above). The values at SI 0.1 (axon_val, dend_val, below)
+# come from the trailing 400-cell mean above or from this line, as CUTOFF_FROM says; on the Princeton synapses the
+# two differ at SI 0.1 by well under a point, on the Buhmann synapses by about one.
 DISPLAY_HALF_WIDTH = 0.0125
+si_point = 0.1
+line_at_point = {}   # the drawn line's value at the cell nearest SI 0.1
 ax2 = ax1.twinx()
 for col, color, label in [('axon_correct', '#92278f', 'Axon rolling correct (%)'),
                           ('dend_correct', '#fbb042', 'Dendrite rolling correct (%)')]:
@@ -106,20 +114,20 @@ for col, color, label in [('axon_correct', '#92278f', 'Axon rolling correct (%)'
     hi = np.searchsorted(si, si + DISPLAY_HALF_WIDTH, side='right')
     csum = np.concatenate([[0.0], np.cumsum(val)])
     smooth = (csum[hi] - csum[lo]) / (hi - lo) * 100
+    line_at_point[col] = smooth[np.abs(si - si_point).argmin()]
     ax2.plot(si, smooth, color=color, lw=2, label=label)
 
 ax2.set_ylabel('Rolling mean of correctness (%)')
 ax2.legend(loc='upper right')
 
-# --- Define SI point ---
-si_point = 0.1
-
-# --- Find nearest rolling values ---
-axon_idx = (df_comb_g_axon['SI'] - si_point).abs().idxmin()
-dend_idx = (df_comb_g_dend['SI'] - si_point).abs().idxmin()
-
-axon_val = df_comb_g_axon.loc[axon_idx, 'rolling_correct']
-dend_val = df_comb_g_dend.loc[dend_idx, 'rolling_correct']
+# --- Values at SI 0.1 ---
+if CUTOFF_FROM == "line":
+    axon_val, dend_val = line_at_point['axon_correct'], line_at_point['dend_correct']
+else:
+    axon_idx = (df_comb_g_axon['SI'] - si_point).abs().idxmin()
+    dend_idx = (df_comb_g_dend['SI'] - si_point).abs().idxmin()
+    axon_val = df_comb_g_axon.loc[axon_idx, 'rolling_correct']
+    dend_val = df_comb_g_dend.loc[dend_idx, 'rolling_correct']
 
 # --- Draw vertical lines and points ---
 ax2.axvline(si_point, color='gray', linestyle='--', lw=1.2, alpha=0.7)
@@ -164,7 +172,7 @@ nodesG=nodesG[['neuron','SI','axon_correct','dend_correct']]
 #%%
 # MIXED_RULE "si" (the main figure): a cell with SI below 0.1 counts as mixed, in both its axon and its dendrite.
 # MIXED_RULE "cutoffs" (the supplement): a compartment counts as mixed when its share of correct synapses is not
-# above the rolling curve's value at SI 0.1 (axon_val for axons, dend_val for dendrites). Set at the top.
+# above the value at SI 0.1 (axon_val for axons, dend_val for dendrites; see CUTOFF_FROM). Set at the top.
 if MIXED_RULE == "si":
     nodesG['axon_label'] = np.where(nodesG['SI'] >= 0.1, 'A', 'M')
 else:
