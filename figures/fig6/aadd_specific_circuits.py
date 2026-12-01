@@ -22,8 +22,14 @@
 #   - box plots use MATLAB's quartile rule (midpoint interpolation) and 1.5 IQR whiskers, outliers hidden;
 #   - the summary plot's horizontal jitter is seeded (the MATLAB rand was not), so a run is
 #     reproducible; the jitter only spreads the points;
-#   - the between-type graphs use a layered layout built with networkx; MATLAB's 'layered'
-#     layout places the nodes differently, the edges and their weights are the same;
+#   - the between-type graphs use a layered layout built with networkx (layered_positions): each
+#     connected part on its own, side by side, its layers ordered to reduce crossings and spread over
+#     the part's width; nodes are named all or none per panel (name_nodes): a name is kept if it
+#     overlaps no other name, node or the panel title, tilted 30, 60 or 90 degrees, whichever keeps
+#     the most names; a panel where under 70% of the names fit gets none. Names of nodes with no
+#     outgoing edge go below them. Edges between types connected both ways are arcs, edges that skip
+#     a layer slight arcs, and edges are lighter in panels with over 150 edges. MATLAB's 'layered' layout places the nodes differently; the edges and
+#     their weights are the same;
 #   - where the MATLAB script would stop with an error, the port carries on: a population with no
 #     same-type connection is skipped, with no figures (with DATA_SOURCE='princeton' and the
 #     older SI, the Kenyon cells, whose SIs are almost all below 0.1); its summary row still gives
@@ -155,22 +161,119 @@ def box_stats(y):
     return dict(med=med, q1=q1, q3=q3, whislo=lo, whishi=hi, fliers=[])
 
 
-def layered_positions(G):
-    """Nodes in layers by longest path after removing cycles (a stand-in for MATLAB's 'layered')."""
-    H = nx.DiGraph(G)
-    while True:
-        try:
-            cycle = nx.find_cycle(H)
-        except nx.NetworkXNoCycle:
-            break
-        H.remove_edge(*cycle[-1][:2])
-    layer = {}
-    for n in nx.topological_sort(H):
-        preds = list(H.predecessors(n))
-        layer[n] = 0 if not preds else 1 + max(layer[p] for p in preds)
-    nx.set_node_attributes(G, layer, 'layer')
-    pos = nx.multipartite_layout(G, subset_key='layer', align='horizontal', scale=1)
-    return {n: (x, -y) for n, (x, y) in pos.items()}   # first layer on top, as in MATLAB
+def layered_positions(G, sweeps=8):
+    """Positions in the spirit of MATLAB's 'layered' layout.
+
+    Each weakly connected part is laid out on its own, and the parts are placed side by side. Within a part, nodes go
+    in layers by longest path after removing cycles (first layer on top); the nodes of each layer are ordered by the
+    mean position of their neighbours in the layers above and below (a few sweeps down and up, which reduces edge
+    crossings) and spread evenly over the part's full width. Every step follows G's own node and edge order, so the
+    same graph always gets the same positions. Returns {node: (x, y)}."""
+    order = {n: i for i, n in enumerate(G)}
+    parts = sorted((sorted(c, key=order.get) for c in nx.weakly_connected_components(G)),
+                   key=lambda c: (-len(c), min(map(str, c))))
+    pos, x0 = {}, 0.0
+    for part in parts:
+        members = set(part)
+        part_edges = [(u, v) for u, v in G.edges() if u in members]
+        H = nx.DiGraph()
+        H.add_nodes_from(part)
+        H.add_edges_from(part_edges)
+        while True:
+            try:
+                cycle = nx.find_cycle(H)
+            except nx.NetworkXNoCycle:
+                break
+            H.remove_edge(*cycle[-1][:2])
+        layer = {}
+        for n in nx.topological_sort(H):
+            preds = list(H.predecessors(n))
+            layer[n] = 0 if not preds else 1 + max(layer[p] for p in preds)
+        n_layers = max(layer.values()) + 1
+        layers = [sorted((n for n in part if layer[n] == k), key=str) for k in range(n_layers)]
+        U = nx.Graph()
+        U.add_nodes_from(part)
+        U.add_edges_from(part_edges)
+
+        def rel(k):   # position of each node of layer k as a fraction of the layer's width
+            return {n: (i + 0.5) / len(layers[k]) for i, n in enumerate(layers[k])}
+
+        for s in range(sweeps):
+            for k in (range(1, n_layers) if s % 2 == 0 else range(n_layers - 2, -1, -1)):
+                ref = {}
+                for j in (k - 1, k + 1):
+                    if 0 <= j < n_layers:
+                        ref.update(rel(j))
+                cur = rel(k)
+                key = {}
+                for n in layers[k]:
+                    nb = [ref[v] for v in U.neighbors(n) if v in ref]
+                    key[n] = (np.mean(nb) if nb else cur[n], cur[n])
+                layers[k] = sorted(layers[k], key=lambda n: key[n])
+        width = max(len(L) for L in layers)
+        for k, L in enumerate(layers):
+            for i, n in enumerate(L):
+                pos[n] = (x0 + (i + 0.5) * width / len(L), -k)
+        x0 += width + 0.5
+    return pos
+
+
+def _overlap(p, q):
+    """True if two convex polygons (arrays of corners, in display units) overlap (separating axis test)."""
+    for poly in (p, q):
+        for i in range(len(poly)):
+            edge = poly[(i + 1) % len(poly)] - poly[i]
+            axis = np.array([-edge[1], edge[0]])
+            a, b = p @ axis, q @ axis
+            if a.max() <= b.min() or b.max() <= a.min():
+                return False
+    return True
+
+
+def name_nodes(ax, G, pos, renderer, min_share=0.7, angles=(30, 60, 90)):
+    """Name the nodes of a between-type graph, all or none.
+
+    A name (8 pt, tilted, starting 2 pt right of its node) goes above its node, or below it for a node with no
+    outgoing edge, away from the arrowheads that reach it. It is kept if its tilted box (one 8 pt line, 9.6 pt high,
+    with 1 pt to spare on each side) overlaps no name kept before it, no other node and not the panel title;
+    the nodes with the most connections go first. The panel's names are tilted by whichever of angles keeps the most
+    names (the smaller angle on a tie); if that is under min_share of its nodes, the panel gets no names."""
+    k = ax.figure.dpi / 72                    # display units per point
+    xy = {n: ax.transData.transform(pos[n]) for n in pos}
+    node_box = {n: xy[n] + 2 * k * np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) for n in pos}
+    tb = ax.title.get_window_extent(renderer)
+    title_box = np.array([[tb.x0, tb.y0], [tb.x1, tb.y0], [tb.x1, tb.y1], [tb.x0, tb.y1]])
+    width = {}
+    for n in pos:
+        probe = ax.text(0, 0, n, fontsize=8)
+        width[n] = probe.get_window_extent(renderer).width
+        probe.remove()
+    height = 8 * 1.2 * k                      # one line of 8 pt text
+    order = sorted(pos, key=lambda n: (-G.degree(n), str(n)))
+    best_angle, best = angles[0], []
+    for angle in angles:
+        placed, kept = [title_box], []
+        for n in order:
+            below = G.out_degree(n) == 0
+            a = np.radians(-angle if below else angle)
+            rot = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+            lo, hi = (-height - k, k) if below else (-k, height + k)
+            corners = np.array([[-k, lo], [width[n] + k, lo], [width[n] + k, hi], [-k, hi]])
+            box = xy[n] + 2 * k * np.array([1, -1 if below else 1]) + corners @ rot.T
+            if any(_overlap(box, q) for q in placed) or any(_overlap(box, node_box[m]) for m in pos if m != n):
+                continue
+            placed.append(box)
+            kept.append(n)
+        if len(kept) > len(best):
+            best_angle, best = angle, kept
+    if len(best) < min_share * len(pos):
+        return 0
+    for n in best:
+        below = G.out_degree(n) == 0
+        ax.annotate(n, pos[n], xytext=(2, -2 if below else 2), textcoords='offset points',
+                    rotation=-best_angle if below else best_angle, rotation_mode='anchor', ha='left',
+                    va='top' if below else 'bottom', fontsize=8)
+    return len(best)
 
 
 #%% main loop: for each population, connection types, reciprocity and synapses per connection
@@ -369,23 +472,45 @@ for nPopulation, pop in enumerate(C):
     # threshold on synapses (per pre, post, neuropil and connection type row), only to thin the plot
     diff_plot = diff[diff['count'] >= SynThreshold]
 
-    fig, axes = plt.subplots(2, 2, figsize=(16, 12))
+    # dpi set here: names are placed at this dpi, so every run names the same nodes
+    fig, axes = plt.subplots(2, 2, figsize=(16, 12), dpi=72)
     for ax, comp in zip(axes.ravel(), ['AD', 'DA', 'AA', 'DD']):
         ax.axis('off')
         Tc = diff_plot[diff_plot['comp'] == comp]
         agg = Tc.groupby(['pre_Type', 'post_Type'])['count'].sum().reset_index()
-        ax.set_title(f"{comp} (Syn threshold: {SynThreshold})", fontsize=14)
+        ax.set_title(f"{comp} (Syn threshold: {SynThreshold})", fontsize=8)   # the size it is saved at
         if agg.empty:
             continue
         G = nx.DiGraph()
         for r in agg.itertuples(index=False):
             G.add_edge(str(r.pre_Type).replace('_', '-'), str(r.post_Type).replace('_', '-'), weight=r.count)
-        w = np.array([G[u][v]['weight'] for u, v in G.edges()], dtype=float)
+        assert G.number_of_edges() == len(agg), 'two cell types got the same name'
+        edges = list(G.edges())
+        w = np.array([G[u][v]['weight'] for u, v in edges], dtype=float)
         widths = 1 + 4 * (w - w.min()) / (w.max() - w.min()) if w.max() > w.min() else np.full(len(w), 3.0)
         pos = layered_positions(G)
-        nx.draw_networkx_edges(G, pos, ax=ax, width=widths, edge_color=[(0, 0.447, 0.741)], arrowsize=12)
-        nx.draw_networkx_nodes(G, pos, ax=ax, node_size=20, node_color='k')
-        nx.draw_networkx_labels(G, pos, ax=ax, font_size=8, font_family='Arial')
+        # edges between two types connected both ways are drawn as arcs, so the two directions stay apart; edges
+        # that don't go to the next layer as slight arcs, so they don't run through the nodes between; the others
+        # straight. In a dense panel (over 150 edges) the edges are lighter.
+        alpha = 0.35 if len(edges) > 150 else 0.6
+        style = ['both' if G.has_edge(v, u) else ('next' if pos[u][1] - pos[v][1] == 1 else 'skip')
+                 for u, v in edges]
+        drawn = 0
+        for kind, rad in (('next', 0.0), ('skip', 0.08), ('both', 0.15)):
+            idx = [i for i, s in enumerate(style) if s == kind]
+            if idx:
+                drawn += len(nx.draw_networkx_edges(
+                    G, pos, ax=ax, edgelist=[edges[i] for i in idx], width=[widths[i] for i in idx],
+                    edge_color=[(0, 0.447, 0.741)], arrowsize=8, alpha=alpha,
+                    connectionstyle=f'arc3,rad={rad}', node_size=4))
+        assert drawn == len(edges), 'not every edge was drawn'
+        nx.draw_networkx_nodes(G, pos, ax=ax, node_size=4, node_color=[(0, 0.447, 0.741)])
+        xs, ys = [x for x, _ in pos.values()], [y for _, y in pos.values()]
+        pad_x, pad_y = 0.08 * (max(xs) - min(xs) + 1), 0.08 * (max(ys) - min(ys) + 1)
+        ax.set_xlim(min(xs) - pad_x, max(xs) + pad_x)   # set before the names are placed, as they are placed on the page
+        ax.set_ylim(min(ys) - pad_y, max(ys) + 2 * pad_y)   # more room on top, for the top row's names
+        n_named = name_nodes(ax, G, pos, fig.canvas.get_renderer())
+        print(f'  {Population} {comp}: {G.number_of_nodes()} types, {len(edges)} edges, {n_named} named')
     plt.savefig(_out_dir / f"{Population}_conn_BetweenTypes.svg", bbox_inches='tight')
     plt.show()
 
