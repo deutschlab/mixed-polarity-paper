@@ -151,7 +151,7 @@ for j, (m, ax) in enumerate(zip(METHODS, axes)):
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_aspect('equal')
     ax.set_xticks([0, 0.5, 1]); ax.set_yticks([0, 0.5, 1])
     ax.set_title(m)
-    ax.text(0.05, 0.9, f"ICC = {lr_table.icc1[j]:.2f}", transform=ax.transAxes)   # Pearson r is in the CSV
+    ax.text(0.05, 0.9, f"ICC = {lr_table.icc1[j]:.3f}", transform=ax.transAxes)   # as in A2; Pearson r is in the CSV
     ax.set_xlabel('SI left')
     if j == 0:
         ax.set_ylabel('SI right')
