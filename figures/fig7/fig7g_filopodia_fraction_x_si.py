@@ -2,9 +2,12 @@
 # Ported from the authors' original script fig7g.py.
 # Paths come from config.py; every figure is saved before plt.show(); every text is Arial 8 pt when saved (methods/figure_text.py).
 # Of the second plot's two saves, the one before plt.show() runs; the one after it is commented out.
-# The dashed lines at 0.24 and 0.75 are typed in; the 'All' lines use every super-class with no SI filter.
-# The axon and dendrite lines keep intrinsic boutons with SI >= 0.1 (left) or SI > 0.1 (right), binned in equal-count
-# SI bins over axon and dendrite boutons together; r and p are computed over boutons, not neurons.
+# The dashed lines at 0.24 and 0.75 are typed in; the 'All' lines use every super-class with no SI filter
+# (left: axon and dendrite boutons; right: boutons of any compartment).
+# The axon and dendrite lines keep intrinsic boutons with SI >= 0.1 in both plots (the original's right plot kept
+# SI > 0.1), and the right plot's legend says SI ≥ 0.1.
+# The SI bins hold equal counts: on the left over axon and dendrite boutons together, on the right over every
+# intrinsic bouton with SI >= 0.1, including boutons with no compartment. r and p are computed over boutons, not neurons.
 # p below 0.001 is written '< 0.001', so the labels stay Arial 8 pt; above it, '=' and three decimals.
 # The x axes run to 0.9 (left) and 0.8 (right) as in the original, and widen to 1 (ticks 0 to 1 by 0.2) only when
 # a plotted bin centre (si_center of any of the three lines) lies past that limit.
@@ -331,8 +334,8 @@ import scipy.stats as stats
 bt_filo = bouton_table_all[bouton_table_all['fil_count'] >= 1].copy()
 bt_filo_SI = bouton_table[bouton_table['fil_count'] >= 1].copy()
 
-# Filter SI > 0.1 for axon / dendrite
-bt_filo_SI = bt_filo_SI[bt_filo_SI['SI'] > 0.1].copy()
+# Filter SI >= 0.1 for axon / dendrite, the paper's rule, as in the first plot
+bt_filo_SI = bt_filo_SI[bt_filo_SI['SI'] >= 0.1].copy()
 
 # ----------------------------------------------------
 # 1. Equal-count SI bins for ALL boutons
@@ -461,7 +464,7 @@ plt.plot(
     linestyle='-',
     linewidth=2,
     color='#8B2BE2',
-    label='Axon (SI > 0.1)'
+    label='Axon (SI ≥ 0.1)'
 )
 
 # DENDRITE
@@ -475,7 +478,7 @@ plt.plot(
     linestyle='-',
     linewidth=2,
     color='#F4B95A',
-    label='Dendrite (SI > 0.1)'
+    label='Dendrite (SI ≥ 0.1)'
 )
 
 # ----------------------------------------------------

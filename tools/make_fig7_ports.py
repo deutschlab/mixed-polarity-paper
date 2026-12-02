@@ -130,9 +130,12 @@ PORTS = {
         "Fig 7G: fraction of boutons with a postsynaptic terminal (left) and postsynaptic sites per bouton, among boutons "
         "with at least one (right), against SI.",
         ["Of the second plot's two saves, the one before plt.show() runs; the one after it is commented out.",
-         "The dashed lines at 0.24 and 0.75 are typed in; the 'All' lines use every super-class with no SI filter.",
-         "The axon and dendrite lines keep intrinsic boutons with SI >= 0.1 (left) or SI > 0.1 (right), binned in equal-count",
-         "SI bins over axon and dendrite boutons together; r and p are computed over boutons, not neurons.",
+         "The dashed lines at 0.24 and 0.75 are typed in; the 'All' lines use every super-class with no SI filter",
+         "(left: axon and dendrite boutons; right: boutons of any compartment).",
+         "The axon and dendrite lines keep intrinsic boutons with SI >= 0.1 in both plots (the original's right plot kept",
+         "SI > 0.1), and the right plot's legend says SI \u2265 0.1.",
+         "The SI bins hold equal counts: on the left over axon and dendrite boutons together, on the right over every",
+         "intrinsic bouton with SI >= 0.1, including boutons with no compartment. r and p are computed over boutons, not neurons.",
          "p below 0.001 is written '< 0.001', so the labels stay Arial 8 pt; above it, '=' and three decimals.",
          "The x axes run to 0.9 (left) and 0.8 (right) as in the original, and widen to 1 (ticks 0 to 1 by 0.2) only when",
          "a plotted bin centre (si_center of any of the three lines) lies past that limit.",
@@ -141,6 +144,10 @@ PORTS = {
           "plt.savefig(\n    _out_dir / 'SI_vs_fraction_all_new.svg',\n    format='svg'\n)\nplt.show()"),
          ("# plt.savefig(\n#     _out_dir / 'SI_vs_post_on_bouton_ALL_AXON_DENDRITE_2_new.svg',\n#     format='svg'\n# )",
           "plt.savefig(\n    _out_dir / 'SI_vs_post_on_bouton_ALL_AXON_DENDRITE_2_new.svg',\n    format='svg'\n)"),
+         ("# Filter SI > 0.1 for axon / dendrite\nbt_filo_SI = bt_filo_SI[bt_filo_SI['SI'] > 0.1].copy()",
+          "# Filter SI >= 0.1 for axon / dendrite, the paper's rule, as in the first plot\nbt_filo_SI = bt_filo_SI[bt_filo_SI['SI'] >= 0.1].copy()"),
+         ("    label='Axon (SI > 0.1)'", "    label='Axon (SI \u2265 0.1)'"),
+         ("    label='Dendrite (SI > 0.1)'", "    label='Dendrite (SI \u2265 0.1)'"),
          ('# 8. Helper for p-value formatting\n# ----------------------------------------------------\ndef format_p(p, threshold=1e-3, min_exp=-30):\n    if p <= 0 or not np.isfinite(p):\n        return rf"<10^{{{min_exp}}}"\n    if p < threshold:\n        exp = int(np.floor(np.log10(p)))\n        if exp < min_exp:\n            return rf"<10^{{{min_exp}}}"\n        return rf"<10^{{{exp}}}"\n    return f"{p:.3f}"',
           '# 8. Helper for p-value formatting\n# ----------------------------------------------------\ndef format_p(p, threshold=1e-3):\n    # p below the threshold is written \'< 0.001\', so every character stays Arial 8 pt (a maths exponent is drawn smaller)\n    if not np.isfinite(p):\n        return "=n/a"\n    if p < threshold:\n        return f"<{threshold:g}"\n    return f"={p:.3f}"'),
          ('# 6. Helper for p-value formatting\n# ----------------------------------------------------\ndef format_p(p, threshold=1e-3, min_exp=-30):\n    if p <= 0 or not np.isfinite(p):\n        return rf"<10^{{{min_exp}}}"\n    if p < threshold:\n        exp = int(np.floor(np.log10(p)))\n        if exp < min_exp:\n            return rf"<10^{{{min_exp}}}"\n        return rf"<10^{{{exp}}}"\n    return f"{p:.3f}"',
@@ -196,7 +203,8 @@ PORTS = {
         ["The cell-type table's root_id column is renamed to neuron for the merge.",
          "R1-6 is written with a hyphen in the excluded-type lists, as in the cell-type table, so it is coloured 'other excluded'.",
          "DNge175 is left out of the type lists (it has no cell in CONSOLIDATED_CELL_TYPES_CSV), and T3 is in the",
-         "'other excluded' group (excluded before clustering), not the RMS group."],
+         "'other excluded' group (excluded before clustering), not the RMS group.",
+         "It prints how many cells and cell types it draws and how many types are coloured as excluded."],
         [("neuron_types = pd.read_csv(CONSOLIDATED_CELL_TYPES_CSV)\n",
           "neuron_types = pd.read_csv(CONSOLIDATED_CELL_TYPES_CSV)\nneuron_types = neuron_types.rename(columns={'root_id': 'neuron'})\n"),
          ("    'DNge175',\n    'GLNO',\n    'JO-A','JO-E',\n    'Lai',\n    'LTe26',\n    'MTe44',",
@@ -212,6 +220,10 @@ PORTS = {
           "    'T1','T2','T2a','T3',\n    'R1-6','R7','R8',"),
          ("    'T1','T3',\n    'R1\u20136','R7','R8',",
           "    'T1','T3',\n    'R1-6','R7','R8',"),
+         ("    (type_stats['uniglomerular_fraction'] == 1.0)\n)\n",
+          "    (type_stats['uniglomerular_fraction'] == 1.0)\n)\n"
+          "print(f\"cells (all super-classes): {plot_df['neuron'].nunique():,}; of them with a cell type (drawn): {plot_df.dropna(subset=['primary_type'])['neuron'].nunique():,}; \"\n"
+          "      f\"cell types: {len(type_stats):,}, of them coloured as excluded: {int(type_stats['excluded'].sum()):,}\")\n"),
          ("plt.show()\n# plt.savefig(_out_dir / 'inertia_grouped.svg', format='svg')",
           "plt.savefig(_out_dir / 'inertia_grouped.svg', format='svg')\nplt.show()")]),
 }
@@ -280,6 +292,13 @@ def generate(originals: Path, src_name: str, ledger: list) -> str:
     for setting in ("mpl.rcParams['svg.fonttype'] = 'none'", "mpl.rcParams['font.family'] = 'Arial'"):
         ledger.append((new_name, "sets " + setting, 1 if setting in out else 0))
     ledger.append((new_name, "calls use_arial_8()", 1 if re.search(r"^use_arial_8\(\)", out, re.M) else 0))
+    if src_name == "fig7g.py":
+        # the paper's rule for the axon and dendrite lines, SI >= 0.1, in both plots; no bouton has SI exactly 0.1,
+        # so a run cannot tell >= from >, and this pin is what keeps the rule
+        ledger.append((new_name, "right plot filters SI >= 0.1", out.count("bt_filo_SI[bt_filo_SI['SI'] >= 0.1]")))
+        ledger.append((new_name, "no SI > 0.1 filter left", 0 if re.search(r"\['SI'\]\s*>\s*0\.1", out) else 1))
+        ledger.append((new_name, "right plot legend says SI \u2265 0.1",
+                       1 if out.count("label='Axon (SI \u2265 0.1)'") == 1 and out.count("label='Dendrite (SI \u2265 0.1)'") == 1 else 0))
     return out
 
 

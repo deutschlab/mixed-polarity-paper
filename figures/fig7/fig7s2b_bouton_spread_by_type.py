@@ -5,6 +5,7 @@
 # R1-6 is written with a hyphen in the excluded-type lists, as in the cell-type table, so it is coloured 'other excluded'.
 # DNge175 is left out of the type lists (it has no cell in CONSOLIDATED_CELL_TYPES_CSV), and T3 is in the
 # 'other excluded' group (excluded before clustering), not the RMS group.
+# It prints how many cells and cell types it draws and how many types are coloured as excluded.
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))

@@ -45,10 +45,12 @@ Known, deliberate differences, applied to the original's run so the comparison i
   fig7S2b.py  the original stops on a KeyError (the cell-type table names its column root_id);
               the original's read of that table renames the column, as the port does in its code. The
               original is also run with the port's excluded-type lists (SAME_TYPE_LISTS: DNge175 left out, T3
-              in the 'other excluded' group, R1-6 written with a hyphen as in the cell-type table), so only the
-              code is compared.
+              in the 'other excluded' group, R1-6 written with a hyphen as in the cell-type table) and with the
+              port's line that prints the cells and types drawn, so only the code is compared.
   fig7g.py    the port writes p below 0.001 as '< 0.001' (Arial 8 pt) where the original writes a maths
-              exponent; the original is run with the port's p formatter (SAME_P_LABELS), so the labels compare.
+              exponent, and its right plot keeps axon and dendrite boutons with SI >= 0.1 where the original
+              kept SI > 0.1 (and says so in its legend); the original is run with the port's p formatter, SI
+              filter and legend labels (SAME_P_LABELS), so the labels and the lines compare.
 A pair where both sides stop because t2.ftr or filopodia_filtered.ftr is missing (at present only fig7e reads them) is
 reported NOT RUN, not FAIL; it is compared as soon as the files are there. A run in which no pair
 is compared fails, and so do an unknown --only name, a wrong --originals and a script that runs
@@ -98,8 +100,10 @@ import make_fig7_ports as mk  # noqa: E402
 OUT_DIR = OUTPUT_DIR / "tools" / "check_fig7_ports"
 PORTS_DIR = REPO_ROOT / "figures" / "fig7"
 RENAME_ROOT_ID = {"fig7S2b.py"}
-# originals run with the port's p-value formatter: the generator's fixes whose old text defines format_p
+# originals run with the port's p-value formatter and right-plot SI filter and legend labels: the generator's fixes
+# whose old text defines format_p, sets that filter or names it in a label
 SAME_P_LABELS = {"fig7g.py"}
+N_P_LABEL_FIXES = 5   # the two format_p helpers, the right plot's SI >= 0.1 and its two legend labels
 # originals run with the port's excluded-type lists: the generator's fixes that edit those lists (DNge175 left out,
 # T3 in the 'other excluded' group, R1-6 with a hyphen)
 SAME_TYPE_LISTS = {"fig7S2b.py"}
@@ -111,24 +115,41 @@ def _is_type_list_fix(old: str) -> bool:
     return "'DNge175'" in old or "'T2','T2a','T3'" in old or "'T1',\n" in old or "'R1\u20136'" in old
 
 
+def _is_count_print_fix(new: str) -> bool:
+    # the line that prints the cells and types fig7S2b draws, added to the port; the original prints it too
+    return "of them coloured as excluded" in new
+
+
 def original_to_run(originals: Path, orig: str, rec_dir: Path) -> Path:
-    """The original script, or a copy of it with some of the generator's fixes applied: the format_p fixes for
-    SAME_P_LABELS, the excluded-type list fixes for SAME_TYPE_LISTS."""
+    """The original script, or a copy of it with some of the generator's fixes applied: for SAME_P_LABELS the
+    format_p fixes, the right plot's SI filter and its legend labels; for SAME_TYPE_LISTS the excluded-type list
+    fixes and the line that prints the cells and types drawn."""
     if orig in SAME_P_LABELS:
-        pick, what, prefix = (lambda o: "def format_p" in o), "format_p", "p_labels__"
+        pick, what, prefix = (lambda o: "def format_p" in o or "bt_filo_SI['SI'] > 0.1" in o or "(SI > 0.1)'" in o), "format_p or SI filter", "p_labels__"
     elif orig in SAME_TYPE_LISTS:
         pick, what, prefix = _is_type_list_fix, "excluded-type list", "type_lists__"
     else:
         return originals / orig
     text = (originals / orig).read_text(encoding="utf-8")
     fixes = [(o, n) for o, n in mk.PORTS[orig][3] if pick(o)]
+    if orig in SAME_TYPE_LISTS:
+        prints = [(o, n) for o, n in mk.PORTS[orig][3] if _is_count_print_fix(n)]
+        if len(prints) != 1:
+            raise RuntimeError("%d count-print fixes for %s, expected 1" % (len(prints), orig))
     if not fixes:
         raise RuntimeError("no %s fix for %s in tools/make_fig7_ports.py" % (what, orig))
+    if orig in SAME_P_LABELS and len(fixes) != N_P_LABEL_FIXES:
+        raise RuntimeError("%d format_p and SI filter fixes for %s, expected %d" % (len(fixes), orig, N_P_LABEL_FIXES))
     if orig in SAME_TYPE_LISTS and len(fixes) != N_TYPE_LIST_FIXES:
         raise RuntimeError("%d excluded-type list fixes for %s, expected %d" % (len(fixes), orig, N_TYPE_LIST_FIXES))
     for o, n in fixes:
         if text.count(o) != 1:
             raise RuntimeError("a %s fix for %s does not match the original once" % (what, orig))
+        text = text.replace(o, n)
+    if orig in SAME_TYPE_LISTS:
+        o, n = prints[0]
+        if text.count(o) != 1:
+            raise RuntimeError("the count-print fix for %s does not match the original once" % orig)
         text = text.replace(o, n)
     copy = rec_dir / (prefix + orig)
     copy.write_text(text, encoding="utf-8")
@@ -370,6 +391,8 @@ json.dump(record, open(RECORD, "w"))
 MUTANTS = [
     ("si_threshold", "fig7g.py", "fig7g_filopodia_fraction_x_si.py",
      "(bouton_table['SI'] >= 0.1)", "(bouton_table['SI'] >= 0.11)"),
+    ("si_threshold_right", "fig7g.py", "fig7g_filopodia_fraction_x_si.py",
+     "bt_filo_SI[bt_filo_SI['SI'] >= 0.1]", "bt_filo_SI[bt_filo_SI['SI'] >= 0.11]"),
     ("dashed_line", "fig7g.py", "fig7g_filopodia_fraction_x_si.py", "ax.axhline(0.24,", "ax.axhline(0.25,"),
     ("mean_to_median", "fig7f_fig7S4c.py", "fig7f_filopodia_fraction_violins.py",
      "filo_frac=('filopodia', 'mean'),", "filo_frac=('filopodia', 'median'),"),
@@ -615,9 +638,9 @@ def check_pairs(originals: Path, inputs: list, ports: Path, only, out_dir: Path,
             lines.append("FAIL     %-18s %s (sha %s)" % (orig, port_name, sha))
             lines += ["           " + p[:220] for p in problems[:8]]
         else:
-            note = ("; root_id renamed and the port's type lists used for the original too" if orig in SAME_TYPE_LISTS else
+            note = ("; root_id renamed and the port's type lists and count line used for the original too" if orig in SAME_TYPE_LISTS else
                     "; root_id renamed for the original too" if orig in RENAME_ROOT_ID else
-                    "; the original run with the port's p labels" if orig in SAME_P_LABELS else "")
+                    "; the original run with the port's p labels and SI filter" if orig in SAME_P_LABELS else "")
             lines.append("PASS     %-18s %s (sha %s): %d figure(s), %d save(s) byte-identical, %d table(s), %d read(s), %d printed line(s)%s"
                          % (orig, port_name, sha, len(b["final"]), len(mk.EXPECTED_SAVES[orig]), len(b["tables"]),
                             len(b["reads"]), len(b["printed"]), note))
