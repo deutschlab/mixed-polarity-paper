@@ -117,8 +117,10 @@ plt.yticks(size=8)
 # Add annotation for n
 n_samples = len(final_neuron_stats_df)
 print(f"reciprocal_partners_hist: n = {n_samples:,} intrinsic cells; with at least one intrinsic partner (drawn): {final_neuron_stats_df['ratio'].notna().sum():,}")
-n_k =n_samples #round(n_samples / 1000, 1)
-plt.text(0.95, 0.95, f"n = {n_k}", transform=ax.transAxes,
+n_drawn = int(final_neuron_stats_df['ratio'].notna().sum())   # the cells the histogram bins
+n_off = int((final_neuron_stats_df['ratio'] > 0.6).sum())       # binned, but beyond the axis shown
+print(f"reciprocal_partners_hist: ratio > 0.6, beyond the axis: {n_off:,} ({n_off / n_drawn:.2%})")
+plt.text(0.95, 0.95, f"n = {n_drawn:,}", transform=ax.transAxes,
          ha='right', va='top', fontsize=8, bbox=dict(facecolor='white', edgecolor='white'))
 plt.xlim(0,0.6)
 # Save and show
