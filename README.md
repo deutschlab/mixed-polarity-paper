@@ -300,7 +300,7 @@ methods/
   figure_text.py    every saved text in Arial 8 pt, used by every figure script and phi_threshold.py
   split_max_si.py   a cell cut at its highest-SI node, for drawing, used by tools/draw_max_si_split.py
 
-figures/            69 scripts: fig1/ 7, fig2/ 11, fig3/ 14, fig4/ 8, fig5/ 8, fig6/ 1, fig7/ 13, split_methods/ 6, supporting/ 1
+figures/            70 scripts: fig1/ 8, fig2/ 11, fig3/ 14, fig4/ 8, fig5/ 8, fig6/ 1, fig7/ 13, split_methods/ 6, supporting/ 1
 
 tools/              check and comparison tools (see Tools above and docs/tools.md)
 

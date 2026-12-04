@@ -3,7 +3,7 @@
 Which script draws each panel, which tables it reads, and where it saves.
 
 All figure scripts import `config.py` for their paths, and most also import `methods/methods_all.py`, the shared
-functions. Twelve of the 69 do not: the seven `figures/fig7/fig7*.py` scripts, `figures/fig6/aadd_specific_circuits.py`,
+functions. Twelve of the 70 do not: the seven `figures/fig7/fig7*.py` scripts, `figures/fig6/aadd_specific_circuits.py`,
 `figures/fig4/fig4_heldout_models.py`, `figures/fig4/larva_syntype_x_pc1_map.py`,
 `figures/fig4/syntype_x_pathway_layers.py` and `figures/fig5/syn_type_x_reci_x_npil.py`. Figures are saved
 as SVG, usually in `outputs/figN/<name>/`, `outputs/split_methods/<name>/` or `outputs/supporting/<name>/`; a few
@@ -74,6 +74,7 @@ the SI distribution, axon/dendrite split examples, and canonical vs mixed neuron
 | Fig 1 Supp D | `figures/fig1/canonicality_violin_intrinsic_sclass.py` | `NEURON_TABLE_FTR` | `outputs/fig1/canonicality_violin_intrinsic_sclass/` |
 | Fig 1 Supp D | `figures/fig1/canonicality_violin_non_intrinsic_sclass.py` | `NEURON_TABLE_FTR` | `outputs/fig1/canonicality_violin_non_intrinsic_sclass/` |
 | Fig 1 Supp E | `figures/fig1/fig1supp_e_sclass_canonicality_corr.py` | `NEURON_TABLE_FTR` | `outputs/fig1/sclass_canonicality_corr/` |
+| Fig 1 Supp, 100% canonical compartments (size and super-class) | `figures/fig1/fig1supp_canonical_100_size_sclass.py` | `NEURON_TABLE_FTR` | `outputs/fig1/canonical_100_size_sclass/` (`canonical_100_size_sclass.svg`, `numbers.csv`) |
 
 > `figures/fig1/create_split_axon_dendrite_princeton.py` is not the Fig 1C script and draws none of its cells. It reads `NEURON_TABLE_FTR`,
 > `SYNAPSE_TABLE_RAW_FTR` (which version is set by `RAW_TABLE_KEEP_SELF_SYNAPSES`) and skeletons in `SWC_DIR`, makes a
