@@ -133,6 +133,10 @@ plt.pie(
     startangle=90
 )
 plt.axis('equal')  # keep circle
+# the pie's n: the synapses it counts, written below it as the right pie writes its own
+total_syn = int(counts.sum())
+print(f"syn_type_pie: n, the synapses the pie counts: {total_syn:,}")
+plt.text(0, -1.2, f"Total Syn: {total_syn:,}", ha='center', fontweight='bold')
 
 plt.tight_layout()
 plt.savefig(_out_dir / "syn_type_pie.svg")
