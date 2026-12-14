@@ -68,7 +68,7 @@ flowchart TD
     S07 --> FIGS
     S04 -.->|sfc| FIGS
     S05 -.->|sfc| FIGS
-    FILO["syn_bouton_filopodia.ftr and the Fig 7 bouton tables\n(no script writes them)"] -.-> FIGS
+    FILO["syn_bouton_filopodia(new).ftr and the Fig 7 bouton tables\n(no script writes them)"] -.-> FIGS
     BUILDRAW -.-> S08
     RAW -.-> S08
     S05 -.-> S08

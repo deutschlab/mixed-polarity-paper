@@ -1,7 +1,7 @@
 # Fig 7J input, baseline condition: SI recomputed per neuron with control: incoming synapses subsampled at random to the count left after removing filopodia.
 # Ported from the authors' original script Fig 7/filapodia_extraction/SI_sim/si_sim_baseline.py.
 # Paths come from config.py. SI_calc is the one in methods/methods_all.py (the same as the authors' altsi_methods_v2).
-# Reads the plain SYN_BOUTON_FTR, the table the published 7J was drawn from. Synapses without a flag (cells the
+# Reads SYN_BOUTON_NEW_FTR, the per-synapse table Fig 7H also reads. Synapses without a flag (cells the
 # flag tables don't cover) are left out of every condition.
 # Writes filopodia_nodes_baseline (FILOPODIA_NODES_BASELINE_FTR), which figures/fig7/si_comb_analysis.py reads.
 # The compartments are not re-split: SI is recomputed on the existing A/D labels.
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from config import (
-    METHODS_DIR, NEURON_TABLE_FTR, SYNAPSE_TABLE_FTR, SYN_BOUTON_FTR, FILOPODIA_NODES_BASELINE_FTR, OUTPUT_DIR,
+    METHODS_DIR, NEURON_TABLE_FTR, SYNAPSE_TABLE_FTR, SYN_BOUTON_NEW_FTR, FILOPODIA_NODES_BASELINE_FTR, OUTPUT_DIR,
 )
 sys.path.insert(0, str(METHODS_DIR))
 from methods_all import *
@@ -34,7 +34,7 @@ FILOPODIA_NODES_BASELINE_FTR.parent.mkdir(parents=True, exist_ok=True)
 #%%
 nodesG=pd.read_feather(NEURON_TABLE_FTR)
 #%%
-df=pd.read_feather(SYN_BOUTON_FTR)
+df=pd.read_feather(SYN_BOUTON_NEW_FTR)
 #%%
 allsynapses=pd.read_feather(SYNAPSE_TABLE_FTR)
 #%%

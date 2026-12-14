@@ -317,9 +317,9 @@ setting, with them and with `NEURON_DATA_FTR` read from `data/derived/` (`REBUIL
 | Fig 7G | `figures/fig7/fig7g_filopodia_fraction_x_si.py` | `BOUTON_TABLE_FTR`, `BOUTON_FILOPODIA_TABLE_FTR` | `outputs/fig7/fig7g_filopodia_fraction_x_si/` (left: `SI_vs_fraction_all_new.svg`; right: `SI_vs_post_on_bouton_ALL_AXON_DENDRITE_2_new.svg`) |
 | Fig 7H | `figures/fig7/post_on_filo_ratio.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_NEW_FTR` | `outputs/fig7/post_on_filo_ratio/` (the panel is `axon_dend_filo_ratio_by_superclass_lines.svg`; the other three SVGs are variants) |
 | Fig 7I | `figures/fig7/fig7i_filopodia_fraction_x_nt.py` | `BOUTON_TABLE_FTR`, `BOUTON_FILOPODIA_TABLE_FTR`, `NEURON_DATA_FTR` | `outputs/fig7/fig7i_filopodia_fraction_x_nt/nt_type_frac_new2.svg`; writes `NEURONS_NT_BWF_FTR` |
-| Fig 7J (input) | `figures/fig7/si_sim_baseline.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_FTR` | `outputs/fig7/si_sim_baseline/`; writes `FILOPODIA_NODES_BASELINE_FTR` |
-| Fig 7J (input) | `figures/fig7/si_sim_no_filopodia.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_FTR` | `outputs/fig7/si_sim_no_filopodia/`; writes `FILOPODIA_NODES_NO_FILOPODIA_FTR` |
-| Fig 7J (input) | `figures/fig7/si_sim_sampleout.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_FTR` | `outputs/fig7/si_sim_sampleout/`; writes `FILOPODIA_NODES_SAMPLEOUT_FTR` |
+| Fig 7J (input) | `figures/fig7/si_sim_baseline.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_NEW_FTR` | `outputs/fig7/si_sim_baseline/`; writes `FILOPODIA_NODES_BASELINE_FTR` |
+| Fig 7J (input) | `figures/fig7/si_sim_no_filopodia.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_NEW_FTR` | `outputs/fig7/si_sim_no_filopodia/`; writes `FILOPODIA_NODES_NO_FILOPODIA_FTR` |
+| Fig 7J (input) | `figures/fig7/si_sim_sampleout.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_NEW_FTR` | `outputs/fig7/si_sim_sampleout/`; writes `FILOPODIA_NODES_SAMPLEOUT_FTR` |
 | Fig 7J | `figures/fig7/si_comb_analysis.py` | `FILOPODIA_NODES_BASELINE_FTR`, `FILOPODIA_NODES_NO_FILOPODIA_FTR`, `FILOPODIA_NODES_SAMPLEOUT_FTR`, `NEURON_TABLE_FTR` | `outputs/fig7/si_comb_analysis/sim_results.svg` |
 | Fig 7K | `figures/fig7/fig7k_reciprocal_composition.py` | `FILOPODIA_RECIPROCAL_FTR`, `NEURON_TABLE_FTR` | `outputs/fig7/fig7k_reciprocal_composition/super_classes_reciprocal_new.svg` |
 | Fig 7 Supp 2A | `figures/fig7/fig7s2a_bouton_spread.py` | `BOUTON_INERTIA_FTR`, `CONSOLIDATED_CELL_TYPES_CSV` | `outputs/fig7/fig7s2a_bouton_spread/inertia_all.svg` |

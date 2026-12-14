@@ -98,7 +98,7 @@ FILOPODIA_DIR             = DERIVED_DATA_DIR / "filopodia"
 CLASSIFICATION_CSV        = RAW_DATA_DIR / "classification.csv"
 NEURONS_CSV               = RAW_DATA_DIR / "neurons.csv"
 SYN_BOUTON_FTR            = RAW_DATA_DIR / "syn_bouton_filopodia.ftr"
-SYN_BOUTON_NEW_FTR        = RAW_DATA_DIR / "syn_bouton_filopodia(new).ftr"   # SYN_BOUTON_FTR with bouton_on_pre set to 0 where the presynaptic cell is not in BOUTON_TABLE_FTR, and filopodia_on_post set to 0 where the postsynaptic cell is not; read by Fig 7H (the plain table is the one the published 7J was drawn from, this one gives the published 7H)
+SYN_BOUTON_NEW_FTR        = RAW_DATA_DIR / "syn_bouton_filopodia(new).ftr"   # SYN_BOUTON_FTR with bouton_on_pre set to 0 where the presynaptic cell is not in BOUTON_TABLE_FTR, and filopodia_on_post set to 0 where the postsynaptic cell is not; read by Fig 7H and 7J (the plain table is the one the published 7J was drawn from, this one gives the published 7H)
 # ── Additional intermediate/derived files ───────────────────────────────────
 SYNAPSE_NON_PROCESSED_FTR     = DERIVED_DATA_DIR / "synapses_783_non_processed_princeton.ftr"
 PRE_CONNECTORS_FTR            = CONNECTORS_DIR / "pre_connectors_princeton.ftr"
