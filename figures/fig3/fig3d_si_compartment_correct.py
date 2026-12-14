@@ -466,33 +466,6 @@ if 'AD' in comp_counts_pct.columns:
 # --- Build comp2 colors ---
 colors = [custom_palette.get(c, default_color) for c in comp_counts_pct.columns]
 
-# --- Neuropil color families ---
-npil_colors = {
-    # Blue family
-    'FB': '#00bfbf', 'EB': '#00cccc', 'PB': '#0099cc', 'NO': '#0073b2',
-    'AMMC': '#4040ff', 'FLA': '#3366ff', 'CAN': '#3366ff', 'PRW': '#3333ff',
-    'SAD': '#3333ff', 'GNG': '#3333ff', 'AL': '#3399ff', 'LH': '#3366ff', 'BU': '#3333ff',
-
-    # Orange family
-    'MB-CA': '#ff9966', 'MB-PED': '#ff9966', 'MB-VL': '#ff9966',
-    'MB-VLCP': '#ff9966', 'MB-ML': '#ff9966',
-
-    # Yellow family
-    'LAL': '#ffcc33', 'SLP': '#ffcc33', 'SIP': '#ffcc33', 'SMP': '#ffcc33',
-    'CRE': '#ffcc33', 'IB': '#ffcc33', 'ATL': '#ffcc33',
-
-    # Green family
-    'VES': '#33cc66', 'EPA': '#00cc66', 'GOR': '#00cc66', 'SPS': '#00cc66',
-    'IPS': '#00cc66', 'AOTU': '#00cc66',
-
-    # Light blue family
-    'AVLP': '#3399ff', 'PVLP': '#3399ff', 'PLP': '#3399ff', 'WED': '#3399ff',
-
-    # Purple family
-    'ME': '#cc3399', 'AME': '#cc3399', 'LO': '#9933cc',
-    'LOP': '#9933cc', 'LA': '#9933cc', 'OCG': '#9933cc'
-}
-
 # --- Plot ---
 fig, ax = plt.subplots(figsize=(12, 6))
 comp_counts_pct.plot(
@@ -510,10 +483,9 @@ ax.set_ylabel('Percentage of comp2 combinations')
 ax.set_xlabel('Neuropil (npil)')
 ax.legend(title='comp2', bbox_to_anchor=(1.05, 1), loc='upper left')
 
-# --- Color x-axis labels by neuropil family ---
+# --- X-axis labels: black, rotated ---
 for label in ax.get_xticklabels():
-    npil_name = label.get_text()
-    label.set_color(npil_colors.get(npil_name, 'black'))
+    label.set_color('black')
     label.set_rotation(45)
     label.set_ha('right')
 
