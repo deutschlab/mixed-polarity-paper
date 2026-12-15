@@ -14,7 +14,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from methods.figure_text import use_arial_8
 use_arial_8()   # every text in Arial 8 pt when a figure is saved
-from config import NEURON_TABLE_FTR, SYNAPSE_TABLE_FTR, CONNECTIONS_TABLE_FTR, OUTPUT_DIR, METHODS_DIR, FIG4_HELDOUT_MODELS_FTR, FIG4_HELDOUT_CONFUSION_FTR
+from config import (NEURON_TABLE_FTR, SYNAPSE_TABLE_FTR, CONNECTIONS_TABLE_FTR, OUTPUT_DIR, METHODS_DIR, FIG4_HELDOUT_MODELS_FTR,
+                    FIG4_HELDOUT_CONFUSION_FTR, FIG4_HELDOUT_FEATURES_CONFUSION_FTR, FIG4_HELDOUT_FEATURES_IMPORTANCE_FTR)
 sys.path.insert(0, str(METHODS_DIR))
 from methods_all import *
 
@@ -116,6 +117,60 @@ plt.tight_layout()
 plt.savefig(_out_dir / "confusion_matrix_pc1_unseen_neurons.svg", dpi=300, bbox_inches='tight')
 plt.show()
 print('4A diagonal (recall per type, %):', {t: round(share.at[t, t], 1) for t in LABELS})
+
+#%% 3J: the features model's confusion matrix on neurons it never saw, over the five splits, drawn as 4A
+# (the same model as 4B's features point: the eight features of the pre and the post cell, a random forest of 100
+# trees, figures/fig4/fig4_heldout_models.py). Row percentages of the pooled counts, so the diagonal is each type's
+# recall over all five splits' test synapses; their mean is close to, not exactly, 4B's mean of the splits' balanced
+# accuracies (both printed).
+counts_f = pd.read_feather(FIG4_HELDOUT_FEATURES_CONFUSION_FTR).pivot(index='true', columns='predicted', values='synapses')
+share_f = counts_f.loc[LABELS, LABELS].div(counts_f.loc[LABELS].sum(axis=1), axis=0) * 100
+fig, ax = plt.subplots(figsize=(2.6, 2.6))
+ax.imshow(share_f.to_numpy(), cmap='Blues', vmin=0, vmax=100)
+for i in range(4):
+    for j in range(4):
+        ax.text(j, i, f"{share_f.iat[i, j]:.1f}", ha='center', va='center',
+                color='white' if share_f.iat[i, j] > 55 else 'black')
+ax.set_xticks(range(4), LABELS)
+ax.set_yticks(range(4), LABELS)
+ax.set_xlabel('Predicted label')
+ax.set_ylabel('True label')
+plt.tight_layout()
+plt.savefig(_out_dir / "confusion_matrix_features_unseen_neurons.svg", dpi=300, bbox_inches='tight')
+plt.close(fig)
+print('3J diagonal (recall per type, %):', {t: round(share_f.at[t, t], 1) for t in LABELS})
+print('3J rows (true type: % predicted as AD, AA, DD, DA):', {t: [round(v, 1) for v in share_f.loc[t]] for t in LABELS})
+print(f"3J: mean of the diagonal {np.mean([share_f.at[t, t] for t in LABELS]):.2f}%; 4B features point (mean of the five "
+      f"splits' balanced accuracies) {100 * held.at['features', 'mean']:.2f}%; test synapses pooled "
+      f"{int(counts_f.to_numpy().sum()):,}")
+
+#%% 3-S2 E: the features model's impurity-based importance of each input, the mean over the five splits (each split's
+# forest importance sums to 1), the pre cell's inputs in red and the post cell's in cyan, as the published panel
+imp = pd.read_feather(FIG4_HELDOUT_FEATURES_IMPORTANCE_FTR)
+mean_imp = imp.groupby('input')['importance'].mean().sort_values(ascending=False)
+colors_imp = ['red' if n.endswith('_x') else 'cyan' for n in mean_imp.index]
+fig, ax = plt.subplots(figsize=(2, 3.1))
+ax.barh(range(len(mean_imp)), mean_imp.to_numpy(), color=colors_imp)
+ax.set_yticks(range(len(mean_imp)), [n[:-2] for n in mean_imp.index], size=4)
+ax.invert_yaxis()   # most important on top
+xmax = np.ceil(mean_imp.max() / 0.04) * 0.04
+ax.set_xticks(np.round(np.arange(0, xmax + 1e-9, 0.04), 2))
+ax.tick_params(axis='x', labelsize=4)
+ax.tick_params(axis='both', width=0.3)
+ax.set_xlabel('Importance')
+ax.set_ylabel('Feature')
+ax.set_title('Feature Importances')
+from matplotlib.patches import Patch
+ax.legend(handles=[Patch(facecolor='red', edgecolor='red', label='pre'),
+                   Patch(facecolor='cyan', edgecolor='cyan', label='post')], title='Neuron Role', loc='upper center', bbox_to_anchor=(0.5, -0.18),
+          ncol=2, frameon=False)   # below the axes, so no bar is hidden
+sns.despine(ax=ax, top=True, right=True)
+plt.tight_layout()
+plt.savefig(_out_dir / "feature_importance_heldout_split_forests.svg", dpi=300, bbox_inches='tight')
+plt.close(fig)
+print('3-S2 E importances (mean over the five splits):', mean_imp.round(4).to_dict())
+print('3-S2 E bars, top to bottom (input, colour):', list(zip(mean_imp.index, colors_imp)))
+print('  per split, the sum of the importances:', imp.groupby('seed')['importance'].sum().round(6).to_dict())
 
 #%% n values for reporting
 

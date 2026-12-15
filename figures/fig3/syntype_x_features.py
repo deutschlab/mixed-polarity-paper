@@ -424,13 +424,13 @@ plt.show()
 # Step 6: Compute and Display the Confusion Matrix
 # Compute and normalize confusion matrix
 # Rows and columns in the paper's order (as Fig 4A), taken by name: confusion_matrix reorders by the labels given, so
-# every value stays with its own type. (The published 3J printed this order over a matrix in the classifier's own
-# order, AA, AD, DA, DD, so its labels named the wrong rows and columns.)
+# every value stays with its own type. This is the random split of the resampled synapses; Fig 3J itself is the
+# held-out-neuron matrix drawn by figures/fig4/models_comparison.py.
 LABELS = ['AD', 'AA', 'DD', 'DA']
 assert set(LABELS) == set(rf_clf.classes_)
 cm = confusion_matrix(y_test, y_pred, labels=LABELS)
 cm_percentage = cm.astype('float') / cm.sum(axis=1)[:, np.newaxis] * 100
-print('3J diagonal (recall per type, %):', dict(zip(LABELS, np.round(np.diag(cm_percentage), 2))))
+print('random-split matrix diagonal (recall per type, %):', dict(zip(LABELS, np.round(np.diag(cm_percentage), 2))))
 
 # Setup figure and axis
 fig, ax = plt.subplots(figsize=(2.6, 2.6))  # as Fig 4A, so the values fit at 8 pt

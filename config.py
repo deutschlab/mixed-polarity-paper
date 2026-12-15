@@ -113,6 +113,8 @@ RF_MODEL_PKL                  = RECIPROCITY_MODELS_DIR / "final_random_forest_mo
 PC1_TABLE_CSV                 = DERIVED_DATA_DIR / "PC1_table.csv"
 FIG4_HELDOUT_MODELS_FTR       = DERIVED_DATA_DIR / "fig4_heldout_models.ftr"      # figures/fig4/fig4_heldout_models.py
 FIG4_HELDOUT_CONFUSION_FTR    = DERIVED_DATA_DIR / "fig4_heldout_confusion.ftr"   # the same script, for 4A
+FIG4_HELDOUT_FEATURES_CONFUSION_FTR = DERIVED_DATA_DIR / "fig4_heldout_features_confusion.ftr"   # the same script, for 3J
+FIG4_HELDOUT_FEATURES_IMPORTANCE_FTR = DERIVED_DATA_DIR / "fig4_heldout_features_importance.ftr"   # the same script, for 3-S2 E
 LARVA_4D_RESULTS_FTR          = DERIVED_DATA_DIR / "larva_4d_results.ftr"         # figures/fig4/larva_syntype_x_pc1_map.py
 LARVA_4D_CONFUSION_FTR        = DERIVED_DATA_DIR / "larva_4d_confusion.ftr"       # the same script
 PC1_TABLE_PREDICTIONS_CSV     = DERIVED_DATA_DIR / "PC1_table_with_predictions.csv"
@@ -297,7 +299,7 @@ MAXSI_SWITCHED = [
     # only; there is no MinFisherP or MaxPhi version, so under those the panels that read them stop)
     "BOUTON_TABLE_FTR", "BOUTON_FILOPODIA_TABLE_FTR",
     # tables figure scripts write
-    "PC1_TABLE_CSV", "PC1_TABLE_PREDICTIONS_CSV", "FIG4_HELDOUT_MODELS_FTR", "FIG4_HELDOUT_CONFUSION_FTR", "LARVA_4D_RESULTS_FTR", "LARVA_4D_CONFUSION_FTR", "RECI_PROP_FTR", "NEURONS_NT_BWF_FTR",
+    "PC1_TABLE_CSV", "PC1_TABLE_PREDICTIONS_CSV", "FIG4_HELDOUT_MODELS_FTR", "FIG4_HELDOUT_CONFUSION_FTR", "FIG4_HELDOUT_FEATURES_CONFUSION_FTR", "FIG4_HELDOUT_FEATURES_IMPORTANCE_FTR", "LARVA_4D_RESULTS_FTR", "LARVA_4D_CONFUSION_FTR", "RECI_PROP_FTR", "NEURONS_NT_BWF_FTR",
     "FILOPODIA_NODES_BASELINE_FTR", "FILOPODIA_NODES_NO_FILOPODIA_FTR", "FILOPODIA_NODES_SAMPLEOUT_FTR",
     "RF_MODEL_PKL",
     # the larval tables of Figure 2A (processing/larva/larva_maxsi_labels.py writes the MaxSI ones; there is no
