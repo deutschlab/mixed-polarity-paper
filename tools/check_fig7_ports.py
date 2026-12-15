@@ -42,6 +42,9 @@ Comparisons for each pair:
 Numbers must agree within np.allclose(rtol=1e-9, atol=1e-9) after rounding to 12 decimals, texts exactly.
 
 Known, deliberate differences, applied to the original's run so the comparison is like for like:
+  fig7f_fig7S4c.py  the port's 'All' violins (Fig 7F and Supp 7-S4 C) have one value per neuron, the mean over its
+              axon and dendrite boutons, where the original has one per neuron and compartment; the original is
+              run with the port's two 'All' fixes (SAME_ALL_PER_CELL).
   fig7S2b.py  the original stops on a KeyError (the cell-type table names its column root_id);
               the original's read of that table renames the column, as the port does in its code. The
               original is also run with the port's excluded-type lists (SAME_TYPE_LISTS: DNge175 left out, T3
@@ -107,6 +110,9 @@ N_P_LABEL_FIXES = 5   # the two format_p helpers, the right plot's SI >= 0.1 and
 # originals run with the port's excluded-type lists: the generator's fixes that edit those lists (DNge175 left out,
 # T3 in the 'other excluded' group, R1-6 with a hyphen)
 SAME_TYPE_LISTS = {"fig7S2b.py"}
+# originals run with the port's per-neuron 'All' violins (one value per neuron instead of per neuron and compartment)
+SAME_ALL_PER_CELL = {"fig7f_fig7S4c.py"}
+N_ALL_PER_CELL_FIXES = 2   # the per-neuron table with the intrinsic 'All' violins, and the non-intrinsic 'All' violins
 N_TYPE_LIST_FIXES = 6   # DNge175 out of exclude_types and of rms_excluded_types, T3 out of the RMS group and into the other group,
                         # R1-6 with a hyphen in exclude_types and in other_excluded_types
 
@@ -128,6 +134,9 @@ def original_to_run(originals: Path, orig: str, rec_dir: Path) -> Path:
         pick, what, prefix = (lambda o: "def format_p" in o or "bt_filo_SI['SI'] > 0.1" in o or "(SI > 0.1)'" in o), "format_p or SI filter", "p_labels__"
     elif orig in SAME_TYPE_LISTS:
         pick, what, prefix = _is_type_list_fix, "excluded-type list", "type_lists__"
+    elif orig in SAME_ALL_PER_CELL:
+        pick, what, prefix = (lambda o: o.startswith("df_intrinsic.append(\n    neuron_frac[\n        neuron_frac['super_class']")
+                              or o.startswith("df_non_intrinsic = neuron_frac[")), "per-neuron 'All'", "all_per_cell__"
     else:
         return originals / orig
     text = (originals / orig).read_text(encoding="utf-8")
@@ -140,6 +149,8 @@ def original_to_run(originals: Path, orig: str, rec_dir: Path) -> Path:
         raise RuntimeError("no %s fix for %s in tools/make_fig7_ports.py" % (what, orig))
     if orig in SAME_P_LABELS and len(fixes) != N_P_LABEL_FIXES:
         raise RuntimeError("%d format_p and SI filter fixes for %s, expected %d" % (len(fixes), orig, N_P_LABEL_FIXES))
+    if orig in SAME_ALL_PER_CELL and len(fixes) != N_ALL_PER_CELL_FIXES:
+        raise RuntimeError("%d per-neuron 'All' fixes for %s, expected %d" % (len(fixes), orig, N_ALL_PER_CELL_FIXES))
     if orig in SAME_TYPE_LISTS and len(fixes) != N_TYPE_LIST_FIXES:
         raise RuntimeError("%d excluded-type list fixes for %s, expected %d" % (len(fixes), orig, N_TYPE_LIST_FIXES))
     for o, n in fixes:
@@ -396,6 +407,13 @@ MUTANTS = [
     ("dashed_line", "fig7g.py", "fig7g_filopodia_fraction_x_si.py", "ax.axhline(0.24,", "ax.axhline(0.25,"),
     ("mean_to_median", "fig7f_fig7S4c.py", "fig7f_filopodia_fraction_violins.py",
      "filo_frac=('filopodia', 'mean'),", "filo_frac=('filopodia', 'median'),"),
+    ("all_per_compartment", "fig7f_fig7S4c.py", "fig7f_filopodia_fraction_violins.py",
+     "    cell_frac[\n        cell_frac['super_class'].isin(intrinsic_superclasses)\n    ].assign(condition='All')",
+     "    neuron_frac[\n        neuron_frac['super_class'].isin(intrinsic_superclasses)\n    ].assign(condition='All')"),
+    ("all_per_compartment_right", "fig7f_fig7S4c.py", "fig7f_filopodia_fraction_violins.py",
+     "df_non_intrinsic = cell_frac[\n    ~cell_frac['super_class']", "df_non_intrinsic = neuron_frac[\n    ~neuron_frac['super_class']"),
+    ("all_with_unassigned_boutons", "fig7f_fig7S4c.py", "fig7f_filopodia_fraction_violins.py",
+     "    bouton_table[bouton_table['comp'].notna()]\n", "    bouton_table\n"),
     ("order_flipped", "fig7i.py", "fig7i_filopodia_fraction_x_nt.py",
      "    .mean()\n    .sort_values(ascending=False)\n    .index", "    .mean()\n    .sort_values(ascending=True)\n    .index"),
     ("table_row_dropped", "fig7i.py", "fig7i_filopodia_fraction_x_nt.py",
@@ -640,7 +658,8 @@ def check_pairs(originals: Path, inputs: list, ports: Path, only, out_dir: Path,
         else:
             note = ("; root_id renamed and the port's type lists and count line used for the original too" if orig in SAME_TYPE_LISTS else
                     "; root_id renamed for the original too" if orig in RENAME_ROOT_ID else
-                    "; the original run with the port's p labels and SI filter" if orig in SAME_P_LABELS else "")
+                    "; the original run with the port's p labels and SI filter" if orig in SAME_P_LABELS else
+                    "; the original run with the port's per-neuron 'All' violins" if orig in SAME_ALL_PER_CELL else "")
             lines.append("PASS     %-18s %s (sha %s): %d figure(s), %d save(s) byte-identical, %d table(s), %d read(s), %d printed line(s)%s"
                          % (orig, port_name, sha, len(b["final"]), len(mk.EXPECTED_SAVES[orig]), len(b["tables"]),
                             len(b["reads"]), len(b["printed"]), note))

@@ -109,8 +109,9 @@ PORTS = {
         "fig7f_filopodia_fraction_violins.py",
         "Fig 7F (left half: intrinsic super-classes) and Supp 7-S4 C (right half: the other super-classes): "
         "per-neuron fraction of boutons with a postsynaptic terminal.",
-        ["Each violin value is one neuron and compartment (the mean of 'filopodia' over its boutons), with no minimum bouton count.",
-         "The 'All' violins use every compartment row with no SI filter; the axon and dendrite violins keep SI >= 0.1.",
+        ["The axon and dendrite violins have one value per neuron and compartment (the mean of 'filopodia' over its boutons",
+         "there), with SI >= 0.1. The 'All' violins have one value per neuron (the mean over its axon and dendrite boutons",
+         "together), with no SI filter; the original drew one value per neuron and compartment there too. No minimum bouton count.",
          "Boutons with no compartment are left out of the violins but count in the bouton-level means that order the super-classes.",
          "'sensory' and 'ascending' are moved to positions 3 and 4 of the non-intrinsic order, and the other classes keep the",
          "computed order, so no class is dropped or repeated (the original wrote the two names over those positions).",
@@ -124,7 +125,15 @@ PORTS = {
           "non_intrinsic_order = [_sc for _sc in non_intrinsic_order if _sc not in _moved]\n"
           "for _pos, _sc in [(3, 'sensory'), (4, 'ascending')]:\n"
           "    if _sc in _moved:\n"
-          "        non_intrinsic_order.insert(_pos, _sc)\n")]),
+          "        non_intrinsic_order.insert(_pos, _sc)\n"),
+         ("df_intrinsic.append(\n    neuron_frac[\n        neuron_frac['super_class'].isin(intrinsic_superclasses)\n    ].assign(condition='All')\n)\n",
+          "# 'All': one value per neuron, the mean of 'filopodia' over its boutons with a compartment (axon and dendrite\n"
+          "# together), so a neuron with both counts once\n"
+          "cell_frac = (\n    bouton_table[bouton_table['comp'].notna()]\n    .groupby(['neuron', 'super_class'], as_index=False)\n"
+          "    .agg(filo_frac=('filopodia', 'mean'))\n)\n"
+          "df_intrinsic.append(\n    cell_frac[\n        cell_frac['super_class'].isin(intrinsic_superclasses)\n    ].assign(condition='All')\n)\n"),
+         ("df_non_intrinsic = neuron_frac[\n    ~neuron_frac['super_class'].isin(intrinsic_superclasses)\n]\n",
+          "df_non_intrinsic = cell_frac[\n    ~cell_frac['super_class'].isin(intrinsic_superclasses)\n]\n")]),
     "fig7g.py": (
         "fig7g_filopodia_fraction_x_si.py",
         "Fig 7G: fraction of boutons with a postsynaptic terminal (left) and postsynaptic sites per bouton, among boutons "

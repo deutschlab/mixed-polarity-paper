@@ -1,8 +1,9 @@
 # Fig 7F (left half: intrinsic super-classes) and Supp 7-S4 C (right half: the other super-classes): per-neuron fraction of boutons with a postsynaptic terminal.
 # Ported from the authors' original script fig7f_fig7S4c.py.
 # Paths come from config.py; every figure is saved before plt.show(); every text is Arial 8 pt when saved (methods/figure_text.py).
-# Each violin value is one neuron and compartment (the mean of 'filopodia' over its boutons), with no minimum bouton count.
-# The 'All' violins use every compartment row with no SI filter; the axon and dendrite violins keep SI >= 0.1.
+# The axon and dendrite violins have one value per neuron and compartment (the mean of 'filopodia' over its boutons
+# there), with SI >= 0.1. The 'All' violins have one value per neuron (the mean over its axon and dendrite boutons
+# together), with no SI filter; the original drew one value per neuron and compartment there too. No minimum bouton count.
 # Boutons with no compartment are left out of the violins but count in the bouton-level means that order the super-classes.
 # 'sensory' and 'ascending' are moved to positions 3 and 4 of the non-intrinsic order, and the other classes keep the
 # computed order, so no class is dropped or repeated (the original wrote the two names over those positions).
@@ -94,9 +95,16 @@ superclass_order = intrinsic_order + non_intrinsic_order
 # --------------------------------------------------
 # Intrinsic: 3 conditions
 df_intrinsic = []
+# 'All': one value per neuron, the mean of 'filopodia' over its boutons with a compartment (axon and dendrite
+# together), so a neuron with both counts once
+cell_frac = (
+    bouton_table[bouton_table['comp'].notna()]
+    .groupby(['neuron', 'super_class'], as_index=False)
+    .agg(filo_frac=('filopodia', 'mean'))
+)
 df_intrinsic.append(
-    neuron_frac[
-        neuron_frac['super_class'].isin(intrinsic_superclasses)
+    cell_frac[
+        cell_frac['super_class'].isin(intrinsic_superclasses)
     ].assign(condition='All')
 )
 df_intrinsic.append(
@@ -116,8 +124,8 @@ df_intrinsic.append(
 df_intrinsic = pd.concat(df_intrinsic, ignore_index=True)
 
 # Non-intrinsic: single "All"
-df_non_intrinsic = neuron_frac[
-    ~neuron_frac['super_class'].isin(intrinsic_superclasses)
+df_non_intrinsic = cell_frac[
+    ~cell_frac['super_class'].isin(intrinsic_superclasses)
 ]
 
 # --------------------------------------------------

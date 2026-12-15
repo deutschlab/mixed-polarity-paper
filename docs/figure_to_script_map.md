@@ -332,8 +332,8 @@ setting, with them and with `NEURON_DATA_FTR` read from `data/derived/` (`REBUIL
 > `filopodia_x_mirror_neurons.py` and `figures/fig5/reciprocal_fraction_x_bwf.py` read, so run it first.
 
 > The `fig7*.py` scripts draw their own neuron sets from the bouton tables, which differ from the other
-> figures': no four-super-class filter in 7G's 'All' lines or anywhere in 7I, one value per neuron and compartment
-> in 7F's 'All' violins, and the bouton tables carry the neuron table's SI (the MaxSI SI in their MaxSI versions). 7D, Supp 7-S1, Supp 7-S3 and
+> figures': no four-super-class filter in 7G's 'All' lines or anywhere in 7I, one value per neuron
+> in 7F's and Supp 7-S4 C's 'All' violins (the mean over its axon and dendrite boutons), and the bouton tables carry the neuron table's SI (the MaxSI SI in their MaxSI versions). 7D, Supp 7-S1, Supp 7-S3 and
 > Supp 7-S4 D-F have no script. The seven `fig7*.py` scripts are made from the authors' originals by
 > `tools/make_fig7_ports.py` (change them there, not in the scripts); `tools/check_fig7_ports.py` checks that
 > each draws what its original draws, and `tools/check_fig7_tables.py` checks their input tables.
