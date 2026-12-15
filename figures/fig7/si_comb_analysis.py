@@ -1,7 +1,11 @@
 # Fig 7J: mean SI with and without the incoming synapses that sit on filopodia.
 # Reads the three tables written by figures/fig7/si_sim_baseline.py, si_sim_no_filopodia.py
 # and si_sim_sampleout.py; run those first.
-# Cells: the four intrinsic super-classes, with SI >= 0.1 (NEURON_TABLE_FTR's SI), as the figure legend says.
+# Cells: the four intrinsic super-classes, with SI >= 0.1 (NEURON_TABLE_FTR's SI), as the figure legend says, and,
+# with BOUTON_CELLS_ONLY = True, only the cells in the bouton table (BOUTON_TABLE_FTR), the cells of the MSB and
+# filopodium analysis. The per-synapse flag table (SYN_BOUTON_NEW_FTR) marks no filopodium input on the other
+# cells (their SI still moves a little between the conditions).
+# BOUTON_CELLS_ONLY = False keeps every cell.
 # Ported from the authors' original script Fig 7/filapodia_extraction/SI_sim/SI_comb_analysis.py.
 # Paths come from config.py. The "conditions on x-axis" cell picks its columns by name; it only shows a
 # figure, and the saved 7J panel (sim_results.svg) is drawn earlier.
@@ -11,7 +15,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from config import (
-    METHODS_DIR, NEURON_TABLE_FTR, FILOPODIA_NODES_BASELINE_FTR,
+    METHODS_DIR, NEURON_TABLE_FTR, BOUTON_TABLE_FTR, FILOPODIA_NODES_BASELINE_FTR,
     FILOPODIA_NODES_NO_FILOPODIA_FTR, FILOPODIA_NODES_SAMPLEOUT_FTR, OUTPUT_DIR,
 )
 sys.path.insert(0, str(METHODS_DIR))
@@ -63,6 +67,14 @@ df=df.merge(nodesG[['neuron','super_class','SI']],validate='m:1')
 df=df[df['super_class'].isin(['central','optic','visual_projection','visual_centrifugal'])]
 df=df[df['SI']>=0.1]
 print(f"cells: {len(df):,}")
+BOUTON_CELLS_ONLY = True
+if BOUTON_CELLS_ONLY:
+    if not BOUTON_TABLE_FTR.exists():
+        raise FileNotFoundError(f"{BOUTON_TABLE_FTR} is not there (it has no version under PIPELINE_RUN = 'rebuild' "
+                                "with SPLIT_METHOD = 'sfc'); set BOUTON_CELLS_ONLY = False to keep every cell")
+    bouton_cells = pd.read_feather(BOUTON_TABLE_FTR, columns=['neuron'])['neuron'].astype('int64').unique()
+    df = df[df['neuron'].isin(bouton_cells)]
+    print(f"cells in the bouton table: {len(df):,}")
 
 #%%
 

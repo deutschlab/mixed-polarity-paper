@@ -181,9 +181,11 @@ method's three tables. Under `"maxsi"` (the other two alike, in their own folder
   `NEURONS_NT_BWF_FTR`, `figures/fig7/filopodia_x_mirror_neurons.py` and
   `figures/fig5/reciprocal_fraction_x_bwf.py` run too. `fig7e` stops on `t2.ftr` (`SYNAPSES_NO_SELF_FTR`, and
   `filopodia_filtered.ftr` after it), `fig7k` on `filopodia_reciprocal.ftr`, and `fig7s2a` and `fig7s2b` on
-  `inertia_all.ftr`, which have no rebuilt version. 7H (`post_on_filo_ratio.py`) and the four 7J scripts read neither
-  bouton table: they read the MaxSI synapse and neuron tables (`si_comb_analysis.py` reads the three si_sim outputs) and
-  Majd's per-synapse flag tables, which stay in `data/raw/`.
+  `inertia_all.ftr`, which have no rebuilt version. 7H (`post_on_filo_ratio.py`) and the three `si_sim_*.py`
+  scripts of 7J read neither bouton table: they read the MaxSI synapse and neuron tables and Majd's per-synapse flag
+  tables, which stay in `data/raw/`. `si_comb_analysis.py` reads the three si_sim outputs and the neuron column of
+  `BOUTON_TABLE_FTR`, to keep 7J to the bouton-table cells, so under `"rebuild"` with `"sfc"` it stops unless
+  `BOUTON_CELLS_ONLY` is set to False.
 - After switching, rerun steps 06 and 07, then the figure scripts, table-writing ones first (README,
   [Figures](../README.md#figures)).
 

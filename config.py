@@ -156,7 +156,7 @@ FILOPODIA_NODES_NO_FILOPODIA_FTR = FILOPODIA_DIR / "nodes_no_filopodia.ftr"
 FILOPODIA_NODES_SAMPLEOUT_FTR    = FILOPODIA_DIR / "nodes_sampleout.ftr"
 
 # --- Fig 7 bouton tables (the published ones were made outside this repository) ---
-# Read by the figures/fig7/fig7*.py panel scripts. One row per bouton (neuron, cluster),
+# Read by the figures/fig7/fig7*.py panel scripts (and BOUTON_TABLE_FTR's neuron column by si_comb_analysis.py). One row per bouton (neuron, cluster),
 # and one row per bouton with a postsynaptic terminal (neuron, bwf); the published ones carry NEURON_TABLE_FTR's SI
 # (13 bouton neurons are not in that table), the MaxSI ones the MaxSI synapse table's SI_pre (equal, cell for cell, to
 # step 09's SI_updated.ftr). Their neuron and bwf columns read back as pandas' nullable Int64.

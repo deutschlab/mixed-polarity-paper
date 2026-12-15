@@ -307,7 +307,7 @@ repository writes `SYN_BOUTON_FTR`, `SYN_BOUTON_NEW_FTR` or the bouton tables (`
 `processing/bouton_maxsi_tables.py` writes under `PIPELINE_RUN = "rebuild"` and `SPLIT_METHOD = "maxsi"`. Under that
 setting, with them and with `NEURON_DATA_FTR` read from `data/derived/` (`REBUILD_KEEPS_PUBLISHED`), `fig7f`, `fig7g` and
 `fig7i` run, and after `fig7i` (which writes `NEURONS_NT_BWF_FTR`) so do `filopodia_x_mirror_neurons.py` and
-`figures/fig5/reciprocal_fraction_x_bwf.py`; 7H and the four 7J scripts read no bouton table and run too. `fig7e` stops on
+`figures/fig5/reciprocal_fraction_x_bwf.py`; 7H and the four 7J scripts run too (`si_comb_analysis.py` reads the MaxSI bouton table's `neuron` column). `fig7e` stops on
 `SYNAPSES_NO_SELF_FTR` (and `FILOPODIA_FILTERED_FTR` after it), `fig7k` on `FILOPODIA_RECIPROCAL_FTR`, and `fig7s2a` and
 `fig7s2b` on `BOUTON_INERTIA_FTR`, which have no rebuilt version. The `fig7*.py` scripts are ported from the scripts that drew those panels.
 
@@ -321,7 +321,7 @@ setting, with them and with `NEURON_DATA_FTR` read from `data/derived/` (`REBUIL
 | Fig 7J (input) | `figures/fig7/si_sim_baseline.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_NEW_FTR` | `outputs/fig7/si_sim_baseline/`; writes `FILOPODIA_NODES_BASELINE_FTR` |
 | Fig 7J (input) | `figures/fig7/si_sim_no_filopodia.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_NEW_FTR` | `outputs/fig7/si_sim_no_filopodia/`; writes `FILOPODIA_NODES_NO_FILOPODIA_FTR` |
 | Fig 7J (input) | `figures/fig7/si_sim_sampleout.py` | `NEURON_TABLE_FTR`, `SYNAPSE_TABLE_FTR`, `SYN_BOUTON_NEW_FTR` | `outputs/fig7/si_sim_sampleout/`; writes `FILOPODIA_NODES_SAMPLEOUT_FTR` |
-| Fig 7J | `figures/fig7/si_comb_analysis.py` | `FILOPODIA_NODES_BASELINE_FTR`, `FILOPODIA_NODES_NO_FILOPODIA_FTR`, `FILOPODIA_NODES_SAMPLEOUT_FTR`, `NEURON_TABLE_FTR` | `outputs/fig7/si_comb_analysis/sim_results.svg` |
+| Fig 7J | `figures/fig7/si_comb_analysis.py` | `FILOPODIA_NODES_BASELINE_FTR`, `FILOPODIA_NODES_NO_FILOPODIA_FTR`, `FILOPODIA_NODES_SAMPLEOUT_FTR`, `NEURON_TABLE_FTR`, `BOUTON_TABLE_FTR` | `outputs/fig7/si_comb_analysis/sim_results.svg` |
 | Fig 7K | `figures/fig7/fig7k_reciprocal_composition.py` | `FILOPODIA_RECIPROCAL_FTR`, `NEURON_TABLE_FTR` | `outputs/fig7/fig7k_reciprocal_composition/super_classes_reciprocal_new.svg` |
 | Fig 7 Supp 2A | `figures/fig7/fig7s2a_bouton_spread.py` | `BOUTON_INERTIA_FTR`, `CONSOLIDATED_CELL_TYPES_CSV` | `outputs/fig7/fig7s2a_bouton_spread/inertia_all.svg` |
 | Fig 7 Supp 2B | `figures/fig7/fig7s2b_bouton_spread_by_type.py` | `BOUTON_INERTIA_FTR`, `CONSOLIDATED_CELL_TYPES_CSV`, `NEURON_DATA_FTR` | `outputs/fig7/fig7s2b_bouton_spread_by_type/inertia_grouped.svg` |
@@ -346,7 +346,8 @@ setting, with them and with `NEURON_DATA_FTR` read from `data/derived/` (`REBUIL
 > takes the compartment from the second letter of `comp`, so synapses from linker segments (LA, LD) are included.
 > Their pie and correctness plots are not panels. The saved 7J bar compares baseline with no-filopodia only; the
 > sample-out table is read by `si_comb_analysis.py` and used only in a figure it shows and does not save.
-> `si_comb_analysis.py` keeps cells with SI >= 0.1 (`NEURON_TABLE_FTR`'s SI), as the 7J legend says. The submitted
+> `si_comb_analysis.py` keeps cells with SI >= 0.1 (`NEURON_TABLE_FTR`'s SI), as the 7J legend says, and only the
+> cells in the bouton table (`BOUTON_TABLE_FTR`; `BOUTON_CELLS_ONLY = False` keeps every cell). The submitted
 > 7J has no SI filter, so on the published tables the bar differs from it. The flag tables (`SYN_BOUTON_FTR`,
 > `SYN_BOUTON_NEW_FTR`) cover the published synapse table's synapses only and don't depend on the split, so they are
 > read under every `SPLIT_METHOD`; 7H and the three `si_sim_*.py` scripts leave out synapses without a flag (on
