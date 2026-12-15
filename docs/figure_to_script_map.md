@@ -200,7 +200,7 @@ multiple classification models.
 >
 > In the revision, Fig 4E is new: `figures/fig4/syntype_x_pathway_layers.py`, ported from the corresponding
 > author's MATLAB script. By default it builds its per-type rows from the synapse and neuron tables, so each
-> synapse counts in its own neuropil and both cells need SI >= 0.1; `DATA_SOURCE = 'csv'` reads the authors' table.
+> synapse counts in its own neuropil and both cells must be intrinsic (`INTRINSIC_ONLY`) with SI >= 0.1; `DATA_SOURCE = 'csv'` reads the authors' table.
 > `tools/check_fig4e_logic.py` checks its calculations on made-up tables. The submitted 4E (example cells)
 > becomes Fig 4 Supplement 1 in the revision and has no script.
 

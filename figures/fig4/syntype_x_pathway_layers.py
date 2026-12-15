@@ -3,13 +3,14 @@
 # the mushroom body lobes, and CRE + SMP + SIP + LAL), the share of AD, AA, DD and DA synapses,
 # over all synapses and over synapses between cells of the same type (and, for olfaction, of
 # different types). By default (DATA_SOURCE = 'princeton') each synapse counts in the neuropil it is in (left and
-# right merged), and only synapses whose two cells each have SI >= 0.1 are kept (each cell's own SI from NEURON_TABLE_FTR; the paper's
+# right merged), and only synapses whose two cells are both intrinsic (INTRINSIC_ONLY) and each have SI >= 0.1 are kept
+# (each cell's own SI from NEURON_TABLE_FTR; the paper's
 # Fig 4E is drawn with PIPELINE_RUN = "rebuild" and SPLIT_METHOD = "maxsi", so that is the MaxSI SI). Tables and
 # six plots; Fig 4E is plots 3-6 (the DD and AA lines). The olfactory line plots show AL and the mushroom body
 # lobes (OLFACTORY_LINE_LAYERS); the tables keep all four olfactory layers. The visual stages LA, ME, LO and LOP
 # take every synapse in that neuropil; the VPN stage takes every synapse with a visual projection neuron on either
 # side, in any neuropil, so it overlaps the other four. The olfactory stages take only synapses whose two cell types
-# are both ORN, ALPN, Kenyon cell or MBON types.
+# are both ORN, ALPN, Kenyon cell or MBON types (ORNs are sensory, so INTRINSIC_ONLY leaves them out).
 # Ported from the corresponding author's MATLAB script FlyWire_VisualOlfactoryPathway_LayerStats.m
 # (not included in this repository).
 # Differences from the MATLAB script:
@@ -68,6 +69,10 @@ SI_SOURCE = 'neuron_table'
 assert DATA_SOURCE in ('csv', 'princeton', 'buhmann'), DATA_SOURCE
 assert SI_SOURCE in ('neuron_table', 'SI_updated'), SI_SOURCE
 SI_threshold = 0.1   # each cell's own SI, for 'princeton' and 'buhmann'; the authors' table is already filtered
+# Keep only synapses whose two cells are both intrinsic (super-class central, optic, visual_projection or
+# visual_centrifugal), the paper's rule for analyses that use SI. Applied to the per-type rows of every DATA_SOURCE.
+INTRINSIC_ONLY = True
+INTRINSIC_SUPER_CLASSES = ['central', 'optic', 'visual_projection', 'visual_centrifugal']
 OLFACTORY_LINE_LAYERS = ['AL', 'MB lobes (ML/PED/VL)']   # the olfactory layers on the two olfactory line plots
 
 layerOrder = ['LA', 'ME', 'LO', 'LOP', 'VPN']   # row order for both tables and both plots
@@ -121,12 +126,22 @@ else:
     source_name = f"per-type rows built from {synapse_table.name} and {neuron_table.name}"
 for c in TEXT_COLUMNS:
     T[c] = T[c].fillna('').astype(str).str.strip()
-(_out_dir / 'run_info.txt').write_text(f"DATA_SOURCE = {DATA_SOURCE!r}, SI_SOURCE = {SI_SOURCE!r}, PIPELINE_RUN = "
+print(f"read {len(T)} rows: {source_name}")
+if INTRINSIC_ONLY:
+    keep = T['pre_SuperClass'].isin(INTRINSIC_SUPER_CLASSES) & T['post_SuperClass'].isin(INTRINSIC_SUPER_CLASSES)
+    print(f"INTRINSIC_ONLY: {int((~keep).sum())} of {len(T)} per-type rows ({T.loc[~keep, 'synapses'].sum():,.0f} synapses) "
+          "have a cell outside the four intrinsic super-classes and are left out; left out, by super-class pair:")
+    dropped = T[~keep].groupby(['pre_SuperClass', 'post_SuperClass'])['synapses'].sum().sort_values(ascending=False)
+    for (a, b), k in dropped.items():
+        print(f"  {a or '(none)'} -> {b or '(none)'}: {k:,.0f}")
+    T = T[keep].reset_index(drop=True)
+(_out_dir / 'run_info.txt').write_text(f"DATA_SOURCE = {DATA_SOURCE!r}, SI_SOURCE = {SI_SOURCE!r}, "
+                                      f"INTRINSIC_ONLY = {INTRINSIC_ONLY!r}, PIPELINE_RUN = "
                                       f"{PIPELINE_RUN!r}, SPLIT_METHOD = {SPLIT_METHOD!r}\ninput: {source_name}"
                                       + ("" if DATA_SOURCE == 'csv' else f" ({synapse_table.parent})") + "\n",
                                       encoding='utf-8')
 
-print(f"read {len(T)} rows from {source_name}")
+print(f"{len(T)} rows used")
 print(f"preSI range:  {T['preSI'].min():g} - {T['preSI'].max():g}")
 print(f"postSI range: {T['postSI'].min():g} - {T['postSI'].max():g}")
 print("(both should be >=0.1 - this table is already SI-filtered on both the pre and post side)")
@@ -292,7 +307,10 @@ else:
     olf_ids = T_neuronData.loc[isOlfClass, 'root_id'].astype(np.int64)
     olf_types = nodes['primary_type'].reindex(olf_ids).dropna().astype(str).str.strip()
     olfactoryTypeNames = sorted(set(olf_types) - {''})
-print(f"\n{len(olfactoryTypeNames)} distinct cell types belong to ORN/ALPN/Kenyon_Cell/MBON")
+print(f"\n{len(olfactoryTypeNames)} distinct cell types belong to ORN/ALPN/Kenyon_Cell/MBON"
+      + (" (ORNs are sensory, so with INTRINSIC_ONLY none of their synapses is kept)" if INTRINSIC_ONLY else ""))
+# the olfactory classes the kept synapses can come from, for the plot titles
+OLF_CLASSES = 'ALPN+KC+MBON' if INTRINSIC_ONLY else 'ORN+ALPN+KC+MBON'
 
 # only synapses whose pre and post cell types are both olfactory-class
 isOlfactoryPair = (T['preType'].isin(olfactoryTypeNames) & T['postType'].isin(olfactoryTypeNames)).to_numpy()
@@ -323,9 +341,9 @@ T_olf_between.to_csv(_out_dir / 'LayerComposition_Olfactory_BetweenType.csv', in
 #%% plots 5 and 6: DD and AA lines across the olfactory layers (Fig 4E, the two olfactory panels).
 # Only OLFACTORY_LINE_LAYERS are drawn; the other two layers stay in the tables.
 dd_aa_lines(T_olf_all[T_olf_all['layer'].isin(OLFACTORY_LINE_LAYERS)].reset_index(drop=True), 5,
-            'OLFACTORY (ORN+ALPN+KC+MBON only) - ALL synapses: DD vs AA across layers',
+            f'OLFACTORY ({OLF_CLASSES} only) - ALL synapses: DD vs AA across layers',
             'LayerComposition_Olfactory_AllSynapses_lines', 'layer', rotation=20)
 dd_aa_lines(T_olf_within[T_olf_within['layer'].isin(OLFACTORY_LINE_LAYERS)].reset_index(drop=True), 6,
-            'OLFACTORY (ORN+ALPN+KC+MBON only) - WITHIN-TYPE synapses only: DD vs AA across layers',
+            f'OLFACTORY ({OLF_CLASSES} only) - WITHIN-TYPE synapses only: DD vs AA across layers',
             'LayerComposition_Olfactory_WithinType_lines', 'layer', rotation=20)
 plt.show()

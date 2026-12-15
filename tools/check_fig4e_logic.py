@@ -8,7 +8,7 @@ neuron_data table for the olfactory classes, written to a temporary folder toget
 stand-in `config` module, and compares the tables it writes and the lines it plots with values
 worked out by hand (written below, with their arithmetic, separately from the script).
 
-The script is run as it is, except for its DATA_SOURCE and SI_SOURCE settings (replaced by exact
+The script is run as it is, except for its DATA_SOURCE, SI_SOURCE and INTRINSIC_ONLY settings (replaced by exact
 text for the variants below) and matplotlib drawing to no screen (the Agg backend), with the
 outputs going to the temporary folder.
 
@@ -36,6 +36,14 @@ then:
     ignores SI_SOURCE;
   - a missing per-type table stops the script with a message that names it, and a misspelled
     DATA_SOURCE stops it.
+The checks above run with INTRINSIC_ONLY = False. Then, with INTRINSIC_ONLY = True (the script's setting):
+  - on the made-up per-type table plus three rows (an intrinsic cell onto a sensory one, a descending cell, and a
+    visual centrifugal cell, which stays), the five rows with a non-intrinsic cell (132 synapses) are left out, so the AL
+    layer holds only PN1 -> PN1 (AA 2) and the olfactory between-type AL row is empty; Table 1 has the visual
+    centrifugal row in LOP and is otherwise unchanged; run_info.txt records the setting;
+  - on the made-up Princeton tables (with either SI_SOURCE) and Buhmann tables, the cell with no super_class is left
+    out (ME DD 4, not 6; Buhmann 3); the list of super-classes is exactly the four intrinsic ones;
+  - the same checks, run with INTRINSIC_ONLY = False, must fail (they can tell the two settings apart).
 
 It does not test the stacked-bar plots beyond their bar heights, the layout, or anything about
 the real tables. A PASS means the script computes what its code says; it says nothing about
@@ -82,6 +90,8 @@ TOL = 1e-6
 SETTING_SOURCE = "DATA_SOURCE = 'princeton'\n"
 CSV_SOURCE = "DATA_SOURCE = 'csv'\n"
 SETTING_SI = "SI_SOURCE = 'neuron_table'\n"
+SETTING_INTRINSIC = "INTRINSIC_ONLY = True\n"
+INTRINSIC_OFF = {SETTING_INTRINSIC: "INTRINSIC_ONLY = False\n"}
 
 # ---------------------------------------------------------------- the made-up per-type table
 # preType, postType, comp, npil, pre_SuperClass, post_SuperClass, synapses (preSI = postSI = 0.5)
@@ -182,7 +192,7 @@ CELLS = [(1, "T1", OP, 0.5), (2, "T1", OP, 0.1),       # SI exactly 0.1: kept
          (3, "T2", OP, 0.09),                         # below 0.1: left out (0.5 in SI_updated)
          (4, None, OP, 0.5), (5, "", OP, 0.5),       # no type, empty type: left out
          (6, "V1", VP, 0.5),
-         (7, "T1", None, 0.5),                        # no super_class: its rows must not be dropped
+         (7, "T1", None, 0.5),                        # no super_class: kept with INTRINSIC_ONLY = False, left out with True
          (8, "KCx", CE, 0.5)]                         # NEURON_DATA_FTR calls this cell KCab, class Kenyon_Cell
 # pre, post, npil, comp, number of synapses (Princeton synapse table)
 SYNAPSES = [(1, 2, "ME_L", "DD", 3), (2, 1, "ME_R", "DD", 1), (1, 3, "ME_L", "AA", 5), (1, 4, "ME_L", "AA", 5),
@@ -260,10 +270,10 @@ def write_inputs(tmp: Path, rows=ROWS):
         "PIPELINE_RUN = 'published'\nSPLIT_METHOD = 'sfc'\n", encoding="utf-8")
 
 
-def write_inputs_csv_only(tmp: Path):
+def write_inputs_csv_only(tmp: Path, rows=ROWS):
     pd.DataFrame([dict(preType=a, postType=b, comp=c, npil=d, pre_SuperClass=e, post_SuperClass=f,
                        preSI=0.5, postSI=0.5, pre_nt="ACH", post_nt="ACH", synapses=s)
-                  for a, b, c, d, e, f, s in ROWS]).to_csv(tmp / "data" / "per_type.csv", index=False)
+                  for a, b, c, d, e, f, s in rows]).to_csv(tmp / "data" / "per_type.csv", index=False)
 
 
 def run(source: str, tmp: Path, settings: dict[str, str]):
@@ -372,6 +382,103 @@ def check_standin(ns, label, want):
                         + ("" if ok else f" (got {[round(float(x), 3) for x in got]})")))
 
 
+# INTRINSIC_ONLY = True, worked out by hand. Per-type table: ROWS plus o14 (an intrinsic cell onto a sensory one, so
+# a filter on the presynaptic side alone keeps it), o15 (a descending cell, not sensory, so "leave out sensory" keeps
+# it) and v1 (a visual centrifugal cell, intrinsic, so a list without that class drops it). o1, o2, o4, o14 and o15
+# have a cell outside the four intrinsic super-classes (20 + 5 + 100 + 4 + 3 = 132 synapses in 5 of the 30 rows) and
+# are left out; v1 stays: LOP r8 DD 5 + v1 AA 7 = 12, types T2, T4, VC1. Olfactory AL: only o3, PN1 -> PN1 AA 2 (all and within-type; no
+# between-type row). Apart from v1 in LOP, the visual rows have only optic, visual projection and central cells.
+INTRINSIC_ROWS = ROWS + [("PN1", "ORN_a", "DD", "AL_L", CE, "sensory", 4),        # o14
+                         ("PN1", "PN1", "DD", "AL_R", CE, "descending", 3),       # o15
+                         ("VC1", "T2", "AA", "LOP_L", "visual_centrifugal", OP, 7)]   # v1
+INTRINSIC_ALL = [r if r[0] != "LOP" else ("LOP", 12, 3, 0, 700 / 12, 500 / 12, 0)
+                 for r in EXPECTED["LayerComposition_AllSynapses.csv"][1]]
+INTRINSIC_CSV = {
+    "LayerComposition_Olfactory_AllSynapses.csv": ("AL", (2, 1, 0, 100, 0, 0)),
+    "LayerComposition_Olfactory_WithinType.csv": ("AL", (2, 1, 0, 100, 0, 0)),
+    "LayerComposition_Olfactory_BetweenType.csv": ("AL", (0, 0, N, N, N, N)),
+}
+INTRINSIC_LINES = {5: ([0, 50 / 3], [100, 100 / 3]), 6: ([0, 100 / 3], [100, 200 / 3])}
+# Princeton stand-in: cell 7 has no super_class, so its 7 -> 1 DD 2 in ME goes: ME DD 3 + 1 = 4 (all and within)
+# Buhmann stand-in (no 2 -> 1 synapse; cell 3 at SI 0.5): cell 7's DD 2 goes, so ME DD 3, AA 5 = 8; within ME DD 3
+# Princeton stand-in with SI_updated (cell 3 at 0.5): ME DD 3 + 1 = 4 (cell 7's DD 2 goes), AA 5 = 9; within ME DD 4
+INTRINSIC_SI_UPDATED = {"ME": (9, 0, 500 / 9, 400 / 9, 0), "within ME": (4, 0, 0, 100, 0)}
+INTRINSIC_BUHMANN = {"ME": (8, 0, 62.5, 37.5, 0), "within ME": (3, 0, 0, 100, 0)}
+INTRINSIC_STANDIN = {"ME": (4, 0, 0, 100, 0), "within ME": (4, 0, 0, 100, 0), "LO": (6, 200 / 6, 400 / 6, 0, 0),
+                     "VPN": (6, 200 / 6, 400 / 6, 0, 0), "olf MB lobes (ML/PED/VL)": (3, 0, 100, 0, 0)}
+
+
+def intrinsic_results(source: str, tmp: Path, settings: dict[str, str]) -> list[tuple[bool, str]]:
+    """The INTRINSIC_ONLY = True checks, run with the given setting replacements."""
+    out_res: list[tuple[bool, str]] = []
+    write_inputs_csv_only(tmp, INTRINSIC_ROWS)
+    ns, out, err = run(source, tmp, {SETTING_SOURCE: CSV_SOURCE, **settings})
+    out_res.append((err is None, "intrinsic only: the script runs on the made-up per-type table" + (f": {err}" if err else "")))
+    if err is not None:
+        return out_res
+    out_dir = tmp / "out" / "fig4" / "syntype_x_pathway_layers"
+    out_res.append(("5 of 30 per-type rows (132 synapses)" in out,
+                    "intrinsic only: it prints that the 5 rows with a non-intrinsic cell (132 synapses) are left out"))
+    info = (out_dir / "run_info.txt").read_text() if (out_dir / "run_info.txt").exists() else ""
+    out_res.append(("INTRINSIC_ONLY = True" in info, "intrinsic only: run_info.txt records INTRINSIC_ONLY = True"))
+    for name, (layer, values) in INTRINSIC_CSV.items():
+        got_tab = pd.read_csv(out_dir / name)
+        r = got_tab[got_tab["layer"] == layer].iloc[0]
+        got = (r["synapses"], r["nTypes"], r["AD_pct"], r["AA_pct"], r["DD_pct"], r["DA_pct"])
+        ok = all(close(float(a), float(b)) for a, b in zip(got, values))
+        out_res.append((ok, f"intrinsic only: {name} {layer} row as worked out by hand"
+                            + ("" if ok else f" (got {[round(float(x), 3) for x in got]})")))
+    for name, rows in (("LayerComposition_AllSynapses.csv", INTRINSIC_ALL),
+                       ("LayerComposition_WithinType_collapsed.csv", EXPECTED["LayerComposition_WithinType_collapsed.csv"][1])):
+        got_tab = pd.read_csv(out_dir / name)
+        ok = len(got_tab) == len(rows) and all(
+            close(float(got_tab.iloc[i][c]), float(v)) for i, row in enumerate(rows)
+            for c, v in zip(["synapses", "nTypes", "AD_pct", "AA_pct", "DD_pct", "DA_pct"], row[1:]))
+        out_res.append((ok, f"intrinsic only: {name} as worked out by hand (the visual centrifugal row v1 stays in LOP)"))
+    for num, (dd, aa) in INTRINSIC_LINES.items():
+        lines = plt.figure(num).axes[0].get_lines() if plt.fignum_exists(num) else []
+        ok = (len(lines) == 2 and all(close(a, b) for a, b in zip(lines[0].get_ydata(), dd))
+              and all(close(a, b) for a, b in zip(lines[1].get_ydata(), aa)))
+        out_res.append((ok, f"intrinsic only: olfactory line plot {num}, AL at DD 0 and AA 100"))
+    ns, out, err = run(source, tmp, settings)
+    out_res.append((err is None, "intrinsic only: the Princeton stand-in runs" + (f": {err}" if err else "")))
+    if err is None:
+        saved = len(results)
+        check_standin(ns, "intrinsic only, princeton", INTRINSIC_STANDIN)
+        out_res.extend(results[saved:])
+        del results[saved:]
+    ns, out, err = run(source, tmp, {SETTING_SOURCE: "DATA_SOURCE = 'buhmann'\n", **settings})
+    out_res.append((err is None, "intrinsic only: the Buhmann stand-in runs" + (f": {err}" if err else "")))
+    if err is None:
+        saved = len(results)
+        check_standin(ns, "intrinsic only, buhmann", INTRINSIC_BUHMANN)
+        out_res.extend(results[saved:])
+        del results[saved:]
+    return out_res
+
+
+def check_intrinsic(source: str, tmp: Path):
+    """INTRINSIC_ONLY = True must give the hand-worked values; with it set to False the same checks must fail."""
+    results.extend(intrinsic_results(source, tmp, {}))
+    # the list itself: the made-up rows cannot show every super-class an extra entry would let in
+    ns, out, err = run(source, tmp, {})
+    got = None if ns is None else ns.get("INTRINSIC_SUPER_CLASSES")
+    results.append((got == ["central", "optic", "visual_projection", "visual_centrifugal"],
+                    f"intrinsic only: the list is exactly central, optic, visual_projection, visual_centrifugal (got {got})"))
+    ns, out, err = run(source, tmp, {SETTING_SI: "SI_SOURCE = 'SI_updated'\n"})
+    results.append((err is None, "intrinsic only: the Princeton stand-in with SI_updated runs" + (f": {err}" if err else "")))
+    if err is None:
+        check_standin(ns, "intrinsic only, princeton + SI_updated", INTRINSIC_SI_UPDATED)
+    off = intrinsic_results(source, tmp, INTRINSIC_OFF)
+    # each of these data checks, not only the printed text, must fail with the filter off
+    # (the LOP check is not here: v1 is intrinsic, so it stays either way; it catches a list without that class)
+    must_fail = ["Olfactory_AllSynapses.csv AL row", "princeton: ME =", "buhmann: ME ="]
+    failed = {key: any(key in m and not r for r, m in off) for key in must_fail}
+    results.append((all(failed.values()),
+                    "intrinsic only: with INTRINSIC_ONLY = False the AL and both stand-in ME checks fail"
+                    + ("" if all(failed.values()) else f" (not failing: {[k for k, v in failed.items() if not v]})")))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--script", type=Path, default=SCRIPT, help="the copy of the Fig 4E script to check")
@@ -382,7 +489,7 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
         write_inputs(tmp)
-        ns, out, err = run(source, tmp, {SETTING_SOURCE: CSV_SOURCE})
+        ns, out, err = run(source, tmp, {SETTING_SOURCE: CSV_SOURCE, **INTRINSIC_OFF})
         results.append((err is None, "the script runs on the made-up per-type table" + (f": {err}" if err else "")))
         if err is None:
             check_tables(tmp / "out" / "fig4" / "syntype_x_pathway_layers")
@@ -399,7 +506,7 @@ def main():
         pd.DataFrame([dict(preType=a, postType=b, comp=c, npil=d, pre_SuperClass=e, post_SuperClass=f,
                            preSI=0.5, postSI=0.5, pre_nt="ACH", post_nt="ACH", synapses=s)
                       for a, b, c, d, e, f, s in EDGE_ROWS]).to_csv(tmp / "data" / "per_type.csv", index=False)
-        ns, out, err = run(source, tmp, {SETTING_SOURCE: CSV_SOURCE})
+        ns, out, err = run(source, tmp, {SETTING_SOURCE: CSV_SOURCE, **INTRINSIC_OFF})
         results.append((err is None, "the script runs on the second table" + (f": {err}" if err else "")))
         if err is None:
             for row, values in EDGE.items():
@@ -417,10 +524,12 @@ def main():
                                             SETTING_SI: "SI_SOURCE = 'SI_updated'\n"}, STANDIN["SI_updated"]),
                 ("buhmann", {SETTING_SOURCE: "DATA_SOURCE = 'buhmann'\n",
                              SETTING_SI: "SI_SOURCE = 'SI_updated'\n"}, STANDIN["buhmann"])):
-            ns, out, err = run(source, tmp, settings)
+            ns, out, err = run(source, tmp, {**settings, **INTRINSIC_OFF})
             results.append((err is None, f"{label}: the stand-in rebuild runs" + (f": {err}" if err else "")))
             if err is None:
                 check_standin(ns, label, want)
+
+        check_intrinsic(source, tmp)
 
         ns, out, err = run(source, tmp, {SETTING_SOURCE: "DATA_SOURCE = 'csvv'\n"})
         results.append((err is not None and "AssertionError" in err, "a misspelled DATA_SOURCE stops the script"))
